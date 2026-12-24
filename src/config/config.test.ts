@@ -13,6 +13,7 @@ import { validateButtons } from "./validate.ts";
 import { mergeButtons, parseConfig } from "./load.ts";
 import { readRawButtons, updateButtons } from "./save.ts";
 import { bashArgs, launcherScript, shellQuote } from "../run/shell.ts";
+import { recolorSvg } from "../placements/svg.ts";
 
 const relativeFilename = "src/config/config.test.ts";
 
@@ -262,5 +263,36 @@ describe(`describe_test: ${relativeFilename} shell`, () => {
 
     const output = execFileSync("/bin/bash", ["-c", script], { encoding: "utf8" });
     assert.match(output, /^line1\nit's "q" \$HOME `x`\|a b\|(\/private)?\/tmp$/);
+  });
+});
+
+describe(`describe_test: ${relativeFilename} recolorSvg`, () => {
+  it("currentColor stroke icon, fill none stays", () => {
+    const svg = `<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor"><path d="M0 0"/></g></svg>`;
+    assert.strictEqual(
+      recolorSvg(svg, "#c5c5c5"),
+      `<svg fill="#c5c5c5" viewBox="0 0 24 24"><g fill="none" stroke="#c5c5c5"><path d="M0 0"/></g></svg>`,
+    );
+  });
+
+  it("no colors at all (default black) gets fill on root", () => {
+    assert.strictEqual(
+      recolorSvg(`<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>`, "#424242"),
+      `<svg fill="#424242" viewBox="0 0 1 1"><path d="M0 0"/></svg>`,
+    );
+  });
+
+  it("one explicit color, attributes and inline style", () => {
+    const svg = `<svg fill="#000"><path style="stroke: #000; stroke-width: 2" fill="#000000"/></svg>`;
+    // #000 and #000000 are written differently: treated as two colors, picture is left alone
+    assert.strictEqual(recolorSvg(svg, "#fff"), undefined);
+
+    const one = `<svg fill="#000"><path style="stroke: #000; stroke-width: 2"/></svg>`;
+    assert.strictEqual(recolorSvg(one, "#fff"), `<svg fill="#fff"><path style="stroke: #fff; stroke-width: 2"/></svg>`);
+  });
+
+  it("multicolor picture is not touched", () => {
+    const svg = `<svg><path fill="#ff0000"/><path fill="#00ff00"/></svg>`;
+    assert.strictEqual(recolorSvg(svg, "#fff"), undefined);
   });
 });

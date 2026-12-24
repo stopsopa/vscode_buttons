@@ -135,16 +135,7 @@ const FIELDS = [
     pick: "icon",
     preview: true,
     show: hasSvgPlace,
-    help: "Svg file: absolute, ~/..., or relative to the directory of this config. Used in tree views and quick pick. Not possible in the status bar (VS Code limit), use codicon there.",
-  },
-  {
-    key: "iconDark",
-    label: "icon for dark themes",
-    kind: "file",
-    pick: "icon",
-    preview: true,
-    show: hasSvgPlace,
-    help: "Optional second svg used in dark themes, the icon above is then used only in light ones.",
+    help: "Svg file: absolute, ~/..., or relative to the directory of this config. Used in tree views and quick pick. One file is enough: a one-color svg is recolored automatically for light and dark themes, a multicolor svg is shown as it is. Not possible in the status bar (VS Code limit), use codicon there.",
   },
   {
     key: "codicon",
@@ -558,7 +549,6 @@ function requestPreviews() {
   }
   const parts = iconParts(buttons[selected]);
   vscode.postMessage({ type: "preview", key: "icon", path: parts.light });
-  vscode.postMessage({ type: "preview", key: "iconDark", path: parts.dark });
 }
 
 // ---- actions ----

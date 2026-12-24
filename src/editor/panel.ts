@@ -30,6 +30,7 @@ import { resolveFrom } from "../config/paths.ts";
 import { readRawButtons, updateButtons } from "../config/save.ts";
 import { validateButtons } from "../config/validate.ts";
 import type { RawButton } from "../config/types.ts";
+import { ICON_COLOR_DARK, ICON_COLOR_LIGHT, recolorSvg } from "../placements/svg.ts";
 
 type FromWebview =
   | { type: "ready" }
@@ -189,7 +190,12 @@ export class EditorPanel {
       const file = resolveFrom(value, path.dirname(this.file), os.homedir());
       const isSvg = file.toLowerCase().endsWith(".svg");
       if (isSvg && fs.statSync(file).size < 512 * 1024) {
-        dataUri = `data:image/svg+xml;base64,${fs.readFileSync(file).toString("base64")}`;
+        // the same recoloring as in tree views (icons.ts), for the theme the editor is shown in
+        const kind = vscode.window.activeColorTheme.kind;
+        const isLight = kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight;
+        const source = fs.readFileSync(file, "utf8");
+        const svg = recolorSvg(source, isLight ? ICON_COLOR_LIGHT : ICON_COLOR_DARK) ?? source;
+        dataUri = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
       }
     } catch {
       // not existing / not readable file: no preview

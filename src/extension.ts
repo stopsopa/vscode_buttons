@@ -25,6 +25,7 @@ import { Runner } from "./run/runner.ts";
 import { StatusBar } from "./placements/statusbar.ts";
 import { ButtonsTree } from "./placements/tree.ts";
 import { pickButton } from "./placements/quickpick.ts";
+import { setIconCacheDir } from "./placements/icons.ts";
 import { EditorPanel } from "./editor/panel.ts";
 
 let buttons: Button[] = [];
@@ -76,6 +77,8 @@ async function whenMatches(button: Button): Promise<boolean> {
 }
 
 export function activate(context: vscode.ExtensionContext) {
+  setIconCacheDir(path.join(context.globalStorageUri.fsPath, "icons"));
+
   const output = vscode.window.createOutputChannel("VSCode Buttons");
   const statusBar = new StatusBar();
   const runner = new Runner(output, (id, running) => statusBar.setRunning(id, running));

@@ -43,13 +43,11 @@ buttons:
       align: right
       priority: 100
 
-  # svg icon (light / dark variant), shown in three places at once
+  # svg icon, shown in three places at once. One-color svg is recolored automatically for light / dark themes
   - id: example-git-status
     label: git status
     tooltip: Short git status of the project
-    icon:
-      light: icons/example-light.svg
-      dark: icons/example-dark.svg
+    icon: icons/example.svg
     command: git status --short --branch
     type: [sidebar, explorer, panel]
     terminal:

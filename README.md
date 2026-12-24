@@ -148,7 +148,7 @@ buttons:
 | `cwd`               | path                    | project root   | relative to the root of the project                                                                                                     |
 | `env`               | map                     | `{}`           | extra environment variables                                                                                                             |
 | `type`              | string or list          | `statusbar`    | where it is rendered, see the table above                                                                                               |
-| `icon`              | path or `{light, dark}` | -              | svg file. Not used in the status bar                                                                                                    |
+| `icon`              | path                    | -              | svg file, one is enough: a one-color svg is recolored automatically for light and dark themes, a multicolor one is shown as it is. Not used in the status bar. `{ light, dark }` with two files is still accepted and used as given |
 | `codicon`           | string                  | -              | name of a [builtin icon](https://microsoft.github.io/vscode-codicons/dist/codicon.html) (`rocket`). Status bar icon, fallback elsewhere |
 | `text`              | string                  | -              | status bar text next to the codicon. No codicon and no text: `label`                                                                    |
 | `color`             | string                  | theme          | status bar text color: `#rrggbb` or theme color id (`charts.green`)                                                                     |
@@ -243,8 +243,9 @@ These come from the extension API, not from this extension:
 
 - **No svg in the status bar.** Status bar items are text + builtin codicons only. That is why a button has both
   `icon` (svg, everywhere else) and `codicon` / `text` (status bar).
-- **svg is rendered as an image**: `currentColor` inside of it doesn't follow the theme. Use explicit colors, and
-  `icon: { light, dark }` when one color doesn't work in both kinds of themes.
+- **svg is rendered as an image**, so `currentColor` in it can not follow the theme by itself. The extension works
+  around it: a one-color svg (uses `currentColor`, one color, or no color at all) is recolored into two generated
+  copies, dark gray for light themes and light gray for dark ones. A svg with two or more colors is left as it is.
 - **Toolbars (editor title bar) are static**: an extension can't add buttons there at runtime. `editorTitle` is
   therefore one fixed ⚡ icon opening the list of buttons of that type.
 - **Views are static too**: a tree view can be placed only where the extension declared it (sidebar, explorer, scm,
