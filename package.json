@@ -142,14 +142,14 @@
         {
           "id": "vscodeButtons",
           "title": "Buttons",
-          "icon": "media/icon.svg"
+          "icon": "media/streamline-ultimate-command-button-keyboard.svg"
         }
       ],
       "panel": [
         {
           "id": "vscodeButtonsPanel",
           "title": "Buttons",
-          "icon": "media/icon.svg"
+          "icon": "media/streamline-ultimate-command-button-keyboard.svg"
         }
       ]
     },

@@ -72,7 +72,7 @@ export class EditorPanel {
       vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [webviewRoot] },
     );
-    this.panel.iconPath = vscode.Uri.joinPath(extensionUri, "media", "icon.svg");
+    this.panel.iconPath = vscode.Uri.joinPath(extensionUri, "media", "streamline-ultimate-command-button-keyboard.svg");
     this.panel.webview.html = this.html(webviewRoot);
 
     this.panel.webview.onDidReceiveMessage((message: FromWebview) => this.onMessage(message));

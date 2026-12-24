@@ -277,3 +277,8 @@ esbuild.ts                build script
 ```
 
 Design and decisions: [PLAN.md](PLAN.md).
+
+## Credits
+
+Extension icon: "command-button-keyboard" from [Streamline Ultimate free icons](https://github.com/webalys-hq/streamline-vectors),
+license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -199,5 +199,5 @@ Same set mirrored as `package.json` scripts where typical (`build`, `watch`, `ty
 - tests are in one file `src/config/config.test.ts`
 - `interestfor` polyfill is a vendored copy (`src/editor/webview/vendor/`), not loaded from CDN: webview has strict CSP
   and has to work offline
-- icons: `media/icon.svg` and `examples/icons/*.svg` are hand drawn placeholders, not picked through `stopsopa_icons`
+- plugin icon: `streamline-ultimate:command-button-keyboard` in `media/` (CC BY 4.0), `examples/icons/*.svg` are hand drawn
 - manual verification in Extension Development Host not done yet (README, "Quick start")
