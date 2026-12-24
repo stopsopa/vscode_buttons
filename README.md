@@ -22,7 +22,8 @@ Prerequisites:
 
 - node from `.nvmrc` (24.12.0)
 - VS Code cli `code` in PATH. If `code --version` doesn't work in your terminal: in VS Code press `Cmd+Shift+P` and
-  run `Shell Command: Install 'code' command in PATH`. (xx commands also find VS Code in `/Applications` without it.)
+  run `Shell Command: Install 'code' command in PATH`. (xx commands work without it: they find `Visual Studio Code.app` wherever it is installed, env var `VSCODE_BIN` forces
+  a particular `code` binary.)
 
 ### 1. Install dependencies and build
 

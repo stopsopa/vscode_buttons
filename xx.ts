@@ -65,17 +65,35 @@ type Ctx = {
   configDir: string;
 };
 
-// Finds VS Code cli: "code" from PATH, else the binary inside of the macOS application bundle.
-// Result in bash variable CODE.
+// Finds VS Code cli, result in bash variable CODE. First found wins:
+//   1. env var VSCODE_BIN (full path of the "code" binary), to force a particular installation
+//   2. "code" from PATH
+//   3. the binary inside of the macOS application bundle: /Applications, ~/Applications,
+//      then anywhere on the disk (Spotlight, by bundle id) - VS Code doesn't have to live in /Applications
 const findCode = `
-CODE="code"
-if ! command -v code > /dev/null 2>&1; then
-  CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+CODE="\${VSCODE_BIN:-}"
+if [ -z "\${CODE}" ] && command -v code > /dev/null 2>&1; then
+  CODE="code"
 fi
-if ! command -v "\${CODE}" > /dev/null 2>&1; then
-  echo "${RED}VS Code cli not found. In VS Code run: Shell Command: Install 'code' command in PATH${RESET}"
+if [ -z "\${CODE}" ]; then
+  while IFS= read -r APP; do
+    if [ -x "\${APP}/Contents/Resources/app/bin/code" ]; then
+      CODE="\${APP}/Contents/Resources/app/bin/code"
+      break
+    fi
+  done <<EOF
+/Applications/Visual Studio Code.app
+\${HOME}/Applications/Visual Studio Code.app
+\$(mdfind "kMDItemCFBundleIdentifier == 'com.microsoft.VSCode'" 2> /dev/null)
+EOF
+fi
+if [ -z "\${CODE}" ] || ! command -v "\${CODE}" > /dev/null 2>&1; then
+  echo "${RED}VS Code cli not found.${RESET}"
+  echo "Either in VS Code run: Shell Command: Install 'code' command in PATH"
+  echo "or: export VSCODE_BIN=\\"/path/to/Visual Studio Code.app/Contents/Resources/app/bin/code\\""
   exit 1
 fi
+echo "${GRAY}VS Code cli: \${CODE}${RESET}"
 `;
 
 export default (setup: Commands, ctx: Ctx): Commands => {
