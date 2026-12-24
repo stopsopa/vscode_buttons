@@ -99,10 +99,44 @@ echo "${GRAY}VS Code cli: \${CODE}${RESET}"
 export default (setup: Commands, ctx: Ctx): Commands => {
   return {
     // Order of the menu = order of this file: from "see it working fastest" down to rarely used.
+    //   help           -> what is where, how to reload the extension after a change
     //   dev            -> everything needed to try the extension, also on a fresh checkout
     //   config ...     -> buttons to play with
     //   vsix install   -> use it for real
     //   the rest       -> maintenance
+    help: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+
+cat <<EEE
+
+  🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
+
+  ⚙️  After every rebuild / reinstall (xx build, xx watch, xx "vsix install") opened windows still run the OLD code.
+     No restart of VS Code needed, in the window where the extension runs:
+       Cmd+Shift+P -> Developer: Restart Extension Host
+     Restarts only extensions: window, tabs and terminals stay. (Developer: Reload Window works too.)
+     Forgotten restart looks like: editor of buttons opens empty although the config has buttons.
+
+  VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
+
+  buttons config (global)  : ~/.vscode_buttons/config.yaml
+  buttons config (local)   : <project>/.vscode/vscode_buttons.yaml (when exists, replaces global in that project)
+  example config           : examples/config.yaml
+  docs                     : README.md, PLAN.md
+
+-- DEV NOTES --
+
+  first time        : xx install
+  try the extension : xx dev      (or open this repository in VS Code and press F5)
+  install for real  : xx "vsix install"   then "Developer: Restart Extension Host" in VS Code
+  before commit     : xx typecheck && xx test
+
+EEE
+`,
+      description: "What is this project, where things are",
+    },
     [`dev`]: {
       command: `
 set -e
@@ -249,33 +283,6 @@ npx vsce publish --no-dependencies
 `,
       description: `publish to VS Code Marketplace (needs vsce login stopsopa)`,
       confirm: true,
-    },
-    help: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-
-cat <<EEE
-
-  🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
-
-  VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
-
-  buttons config (global)  : ~/.vscode_buttons/config.yaml
-  buttons config (local)   : <project>/.vscode/vscode_buttons.yaml (when exists, replaces global in that project)
-  example config           : examples/config.yaml
-  docs                     : README.md, PLAN.md
-
--- DEV NOTES --
-
-  first time        : xx install
-  try the extension : xx dev      (or open this repository in VS Code and press F5)
-  install for real  : xx "vsix install"   then "Developer: Restart Extension Host" in VS Code
-  before commit     : xx typecheck && xx test
-
-EEE
-`,
-      description: "What is this project, where things are",
     },
     ...setup,
   };
