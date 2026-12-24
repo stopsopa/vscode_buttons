@@ -20,6 +20,18 @@ What it offers:
 
 All options: [CONFIG.md](CONFIG.md).
 
+## Install
+
+Newest build from the [release page](https://github.com/stopsopa/vscode_buttons/releases/latest), no node needed:
+
+```sh
+curl -fsSL -o vscode-buttons.vsix https://github.com/stopsopa/vscode_buttons/releases/latest/download/vscode-buttons.vsix
+code --install-extension vscode-buttons.vsix --force
+```
+
+or download `vscode-buttons-x.y.z.vsix` there and in VS Code: Extensions view -> `...` -> `Install from VSIX...`.
+Then `Cmd+Shift+P` -> `Developer: Restart Extension Host`. How releases are made: [RELEASE.md](RELEASE.md).
+
 ## Install from the GitHub repository
 
 Prerequisites:

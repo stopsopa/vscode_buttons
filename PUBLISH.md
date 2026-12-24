@@ -33,6 +33,8 @@ done automatically: `xx publish` is the only command which sends anything out, a
 
 ## A. Give somebody the `.vsix`
 
+The release page of GitHub gets the `.vsix` automatically, see [RELEASE.md](RELEASE.md). By hand:
+
 ```sh
 xx package
 ```

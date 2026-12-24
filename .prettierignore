@@ -3,6 +3,8 @@ dist
 __linked
 *.vsix
 package-lock.json
+CHANGELOG.md
+.release-please-manifest.json
 src/editor/webview/vendor
 src/editor/webview/popover.css
 src/editor/webview/vanilla-tabs.css

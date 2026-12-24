@@ -124,7 +124,7 @@ cat <<EEE
   buttons config (global)  : ~/.vscode_buttons/config.yaml
   buttons config (local)   : <project>/.vscode/vscode_buttons.yaml (when exists, replaces global in that project)
   example config           : examples/config.yaml
-  docs                     : README.md, CONFIG.md (all options), DEV.md (try it), PUBLISH.md, PLAN.md
+  docs                     : README.md, CONFIG.md (all options), DEV.md (try it), RELEASE.md (GitHub release), PUBLISH.md (Marketplace), PLAN.md
 
 -- DEV NOTES --
 

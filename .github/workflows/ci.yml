@@ -1,0 +1,44 @@
+# Checks of every push to a branch other than main: types, tests, bundle, and that the .vsix can be packaged.
+# The same commands as "xx typecheck", "xx test", "xx package" (xx.ts), written out because xx is not
+# installed on the runner.
+#
+# No "pull_request" trigger on purpose: the release pull request of release-please is opened by GitHub Actions,
+# and GitHub holds every pull_request run of such a pull request until a maintainer approves it, again after
+# every push to main. Branches of ordinary pull requests are covered by the push trigger. Pull requests from
+# forks are not: see RELEASE.md, "The release pull request must not start a workflow", when they are wanted.
+name: ci
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - "release-please--**"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: type check
+        run: node_modules/.bin/tsc --noEmit
+
+      - name: node tests
+        run: node --test "src/**/*.test.ts"
+
+      - name: bundle of the extension
+        run: node esbuild.ts --production
+
+      - name: package the extension
+        run: node_modules/.bin/vsce package --no-dependencies --out vscode-buttons.vsix
