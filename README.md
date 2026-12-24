@@ -9,6 +9,9 @@ the project opened in the window**.
 | Open VSX | VSCodium, Cursor, Windsurf, Gitpod, Theia | https://open-vsx.org/extension/stopsopa/vscode-buttons |
 | GitHub release | `.vsix` file, any of the above | https://github.com/stopsopa/vscode_buttons/releases/latest |
 
+**Not published yet**: the first two links start working after the first release reaches the registries
+([RELEASE.md](RELEASE.md), "Tokens of the registries"). Until then: "Install from the GitHub repository" below.
+
 What it offers:
 
 - **buttons where you want them**: status bar (left / right, any order), own sidebar, sections inside of Explorer /
