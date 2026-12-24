@@ -162,7 +162,7 @@ buttons:
 | `terminal.reuse`    | boolean                 | `true`         | `false`: new terminal for every click                                                                                                   |
 | `terminal.focus`    | boolean                 | `true`         | `false`: terminal is shown but keyboard focus stays in the editor                                                                       |
 | `terminal.clear`    | boolean                 | `false`        | clear the terminal before the run                                                                                                       |
-| `confirm`           | boolean                 | `false`        | ask "Run?" before execution                                                                                                             |
+| `confirm`           | boolean                 | `false`        | ask before execution: small list at the top with Run / Cancel (Enter runs, Esc cancels) |
 | `when.exists`       | path or glob            | -              | condition. Empty: button is in every project. Set: button is shown only in projects containing that file, hidden in all others. `package.json` = file in the main directory of the project, `scripts/deploy.sh` = path inside of it, `**/*.tf` = pattern, any `.tf` file anywhere |
 | `enabled`           | boolean                 | `true`         | `false`: kept in the file, not rendered                                                                                                 |
 

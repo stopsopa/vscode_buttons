@@ -3,7 +3,7 @@
  * in this VS Code window.
  *
  * Steps of run():
- *   1. optional confirmation (confirm: true)
+ *   1. optional confirmation (confirm: true), a themed quick pick
  *   2. find the workspace folder: the only one, or in multi-root workspace the folder of the active
  *      file, or ask. No folder opened at all: home directory + warning
  *   3. build environment: user's "env" + VSCODE_BUTTONS_* variables describing the editor state
@@ -56,8 +56,8 @@ export class Runner {
 
   async run(button: Button): Promise<void> {
     if (button.confirm) {
-      const answer = await vscode.window.showWarningMessage(`Run "${button.label}"?`, { modal: true }, "Run");
-      if (answer !== "Run") {
+      const confirmed = await this.confirm(button);
+      if (!confirmed) {
         return;
       }
     }
@@ -92,6 +92,23 @@ export class Runner {
     } else {
       this.runTerminal(button, cwd, env, args);
     }
+  }
+
+  // Quick pick instead of a modal message: a modal one is a native dialog of the operating system,
+  // which ignores the theme of VS Code. Quick pick is themed, shows what is going to be executed and
+  // works with keyboard only: Enter runs, Esc cancels.
+  private async confirm(button: Button): Promise<boolean> {
+    const what = (button.script ?? button.command ?? "").trim().split("\n")[0];
+    const run: vscode.QuickPickItem = { label: "$(play) Run", description: button.label, detail: what };
+    const cancel: vscode.QuickPickItem = { label: "$(close) Cancel" };
+
+    const picked = await vscode.window.showQuickPick([run, cancel], {
+      title: `Run "${button.label}"?`,
+      placeHolder: "Enter: run, Esc: cancel",
+      ignoreFocusOut: false,
+    });
+
+    return picked === run;
   }
 
   // undefined: no folder opened. null: user cancelled the pick
