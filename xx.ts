@@ -231,6 +231,9 @@ else
   echo "${YELLOW}stopsopa.vscode-buttons is not installed in this VS Code, nothing to do${RESET}"
   echo "(installed only by: xx \\"vsix install\\". Dev host of \\"xx dev\\" goes away with its window)"
 fi
+
+echo ""
+echo "${GREEN}Windows which are already opened keep the extension loaded until: Developer: Reload Window (or restart of VS Code)${RESET}"
 `,
       description: `uninstall the extension from your VS Code`,
     },
