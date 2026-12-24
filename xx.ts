@@ -133,6 +133,8 @@ fi
 mkdir -p "\${TARGET}/icons"
 cp examples/config.yaml "\${TARGET}/config.yaml"
 cp examples/icons/*.svg "\${TARGET}/icons/"
+mkdir -p "\${TARGET}/conditions"
+cp examples/conditions/*.mjs "\${TARGET}/conditions/"
 
 echo "${GREEN}created \${TARGET}/config.yaml${RESET}"
 `,

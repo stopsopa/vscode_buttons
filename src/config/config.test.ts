@@ -70,6 +70,12 @@ describe(`describe_test: ${relativeFilename} validate`, () => {
     assert.match(all, /buttons\[4\] \(id "d"\): "script" .* is required/);
   });
 
+  it("when.exists was removed", () => {
+    const errors = validateButtons([{ id: "a", command: "pwd", when: { exists: "package.json" } }]);
+    assert.match(errors.join("\n"), /"when.exists" is not supported anymore/);
+    assert.deepStrictEqual(validateButtons([{ id: "a", command: "pwd", when: { module: "x.mjs" } }]), []);
+  });
+
   it("not a list", () => {
     assert.deepStrictEqual(validateButtons({}), [`"buttons" has to be a list`]);
     assert.deepStrictEqual(validateButtons(undefined), []);
@@ -334,7 +340,7 @@ buttons:
   - id: a
     script: scripts/a.sh
     icon: icons/a.svg
-    when: { module: when.mjs, exists: package.json }
+    when: { module: when.mjs }
   - id: b
     command: pwd
     icon: { light: ~/l.svg, dark: /abs/d.svg }
@@ -349,7 +355,6 @@ buttons:
     assert.match(result, /script: ~\/\.vscode_buttons\/scripts\/a\.sh/);
     assert.match(result, /icon: ~\/\.vscode_buttons\/icons\/a\.svg/);
     assert.match(result, /module: ~\/\.vscode_buttons\/when\.mjs/);
-    assert.match(result, /exists: package\.json/);
     assert.match(result, /light: ~\/l\.svg, dark: \/abs\/d\.svg/);
   });
 

@@ -149,8 +149,9 @@ export function validateButton(raw: unknown, index: number): string[] {
 
   if (button.when !== undefined && button.when !== null) {
     if (isPlainObject(button.when)) {
-      if (!isOptional(button.when.exists, "string")) {
-        add(`"when.exists" has to be a string (path or glob relative to root of the project)`);
+      // removed option: say it loudly instead of silently showing the button everywhere
+      if ("exists" in button.when) {
+        add(`"when.exists" is not supported anymore, use "when.module" (module deciding by its own code)`);
       }
       if (!isOptional(button.when.module, "string")) {
         add(`"when.module" has to be a string (path of a module with the condition)`);

@@ -76,13 +76,8 @@ function normalizeIcon(icon: RawButton["icon"], baseDir: string, home: string): 
 }
 
 function normalizeWhen(when: RawButton["when"], baseDir: string, home: string): Button["when"] {
-  const exists = text(when?.exists);
   const module = text(when?.module);
-
-  if (exists || module) {
-    return { exists, module: module ? resolveFrom(module, baseDir, home) : undefined };
-  }
-  return undefined;
+  return module ? { module: resolveFrom(module, baseDir, home) } : undefined;
 }
 
 function text(value: string | undefined | null): string | undefined {

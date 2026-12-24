@@ -205,3 +205,4 @@ Same set mirrored as `package.json` scripts where typical (`build`, `watch`, `ty
   by id). Editor has tabs "Global config" / "Local config", local one is created by "Migrate to local"
 - `when.module`: path of ES module, `export default async (projectRoot) => boolean`, editor can create a template
 - `~/` accepted in every path, also quoted inside of inline `command`
+- `when.exists` removed, `when.module` is the only condition (config with `when.exists` is reported as an error)

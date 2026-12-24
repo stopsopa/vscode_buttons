@@ -71,7 +71,7 @@ export type RawButton = {
     clear?: boolean;
   };
   confirm?: boolean;
-  when?: { exists?: string; module?: string };
+  when?: { module?: string };
   enabled?: boolean;
 };
 
@@ -115,8 +115,8 @@ export type Button = {
     clear: boolean;
   };
   confirm: boolean;
-  // exists: as written (relative to root of the project, ~/ or absolute). module: absolute path
-  when?: { exists?: string; module?: string };
+  // module: absolute path of the condition module (see run/condition.ts)
+  when?: { module: string };
   source: ConfigSource;
   // file the button was defined in
   file: string;

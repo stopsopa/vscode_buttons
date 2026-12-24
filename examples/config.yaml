@@ -70,11 +70,11 @@ buttons:
       order: 20
       group: Git
 
-  # rendered only in projects which have package.json in the root
+  # rendered only in projects for which the module returns true (here: package.json in the root)
   - id: example-npm-scripts
     label: npm scripts
     codicon: package
     command: npm run
     type: [sidebar, palette]
     when:
-      exists: package.json
+      module: conditions/has-package-json.mjs

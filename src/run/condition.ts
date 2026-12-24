@@ -1,7 +1,7 @@
 /**
  * "when.module": user's own code deciding whether a button is shown in the given project.
  *
- * A file check (when.exists) covers only the simplest case. Real rules are things like "only in
+ * A fixed set of rules (file exists, name matches...) never covers real cases, things like "only in
  * repositories of my company", "only when package.json has script deploy", "not on this branch".
  * Instead of inventing a rule language, the button points to an ES module and its default export
  * is asked:

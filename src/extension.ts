@@ -17,7 +17,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { expandHome, globalConfigPath, PROJECT_CONFIG_RELATIVE } from "./config/paths.ts";
+import { globalConfigPath, PROJECT_CONFIG_RELATIVE } from "./config/paths.ts";
 import { loadConfigFile, mergeButtons } from "./config/load.ts";
 import { TREE_TYPES } from "./config/types.ts";
 import type { Button, TreeType } from "./config/types.ts";
@@ -50,51 +50,21 @@ function projectFiles(): string[] {
   );
 }
 
-// when.exists for one folder. Path: relative to the root of the project, ~/ or absolute.
-// Plain path is checked directly, anything with glob characters through findFiles
-async function existsMatches(pattern: string | undefined, folder: vscode.WorkspaceFolder): Promise<boolean> {
-  if (!pattern) {
-    return true;
-  }
-
-  const expanded = expandHome(pattern.trim(), os.homedir());
-  if (path.isAbsolute(expanded)) {
-    return fs.existsSync(expanded);
-  }
-
-  if (/[*?[\]{}]/.test(expanded)) {
-    const found = await vscode.workspace.findFiles(
-      new vscode.RelativePattern(folder, expanded),
-      "**/{node_modules,.git}/**",
-      1,
-    );
-    return found.length > 0;
-  }
-
-  return fs.existsSync(path.join(folder.uri.fsPath, expanded));
-}
-
-// Button is visible when at least one opened folder passes all its conditions (when.exists and
-// when.module). No condition: always visible. Failing module: hidden, with the reason to report
+// Button is visible when its condition module (when.module) accepts at least one opened folder.
+// No condition: always visible. Failing module: hidden, with the reason to report
 async function whenMatches(button: Button): Promise<{ visible: boolean; error?: string }> {
   const when = button.when;
   if (!when) {
     return { visible: true };
   }
+  const module = when.module;
 
   for (const folder of vscode.workspace.workspaceFolders ?? []) {
     try {
-      const exists = await existsMatches(when.exists, folder);
-      if (!exists) {
-        continue;
+      const accepted = await evaluateCondition(module, folder.uri.fsPath);
+      if (accepted) {
+        return { visible: true };
       }
-      if (when.module) {
-        const accepted = await evaluateCondition(when.module, folder.uri.fsPath);
-        if (!accepted) {
-          continue;
-        }
-      }
-      return { visible: true };
     } catch (error) {
       return {
         visible: false,
@@ -265,7 +235,9 @@ export function activate(context: vscode.ExtensionContext) {
       const examples = path.join(context.extensionUri.fsPath, "examples");
       const targetDir = path.dirname(target);
       fs.mkdirSync(targetDir, { recursive: true });
-      fs.cpSync(path.join(examples, "icons"), path.join(targetDir, "icons"), { recursive: true, force: false });
+      for (const dir of ["icons", "conditions"]) {
+        fs.cpSync(path.join(examples, dir), path.join(targetDir, dir), { recursive: true, force: false });
+      }
       fs.copyFileSync(path.join(examples, "config.yaml"), target);
       scheduleReload(target);
     }

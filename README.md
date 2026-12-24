@@ -65,7 +65,8 @@ overwritten.
 | top right corner of any opened file (editor title bar)     | ⚡ icon, runs `git log (last 10)`             |
 | `Cmd+Shift+P` -> `VSCode Buttons: Run button...`           | list of all buttons                           |
 
-\* `npm scripts` is visible only when the opened project has `package.json` in its root (`when.exists`).
+\* `npm scripts` is visible only when the opened project has `package.json` in its root (`when.module`, example
+  condition `~/.vscode_buttons/conditions/has-package-json.mjs`).
 
 ### 5. Click them
 
@@ -165,8 +166,7 @@ buttons:
 | `terminal.focus`    | boolean                 | `true`         | `false`: terminal is shown but keyboard focus stays in the editor                                                                       |
 | `terminal.clear`    | boolean                 | `false`        | clear the terminal before the run                                                                                                       |
 | `confirm`           | boolean                 | `false`        | ask before execution: small list at the top with Run / Cancel (Enter runs, Esc cancels) |
-| `when.exists`       | path or glob            | -              | condition. Empty: button is in every project. Set: button is shown only in projects containing that file, hidden in all others. Also `~/...` and absolute paths. `package.json` = file in the main directory of the project, `scripts/deploy.sh` = path inside of it, `**/*.tf` = pattern, any `.tf` file anywhere |
-| `when.module`       | path                    | -              | your own condition: ES module, `export default async (projectRoot) => boolean`. See "Condition module" |
+| `when.module`       | path                    | -              | condition. Empty: button is in every project. Set: path of ES module, `export default async (projectRoot) => boolean`, button is shown only in projects for which it returns true. See "Condition module" |
 | `enabled`           | boolean                 | `true`         | `false`: kept in the file, not rendered                                                                                                 |
 
 Paths in `script`, `icon` and `when.module`: absolute, `~/...` (home), or relative to the directory of the config file they are
@@ -251,7 +251,8 @@ Because it can run scripts, the local config is loaded only in **trusted** works
 
 ## Condition module (`when.module`)
 
-For rules a file check can not express. Path of an ES module, its default export decides:
+By default every button is in every VS Code window. To show a button only in some projects point it to an ES module,
+its default export decides:
 
 ```js
 // ~/.vscode_buttons/when-deploy.mjs
@@ -273,13 +274,12 @@ when:
 - runs inside of VS Code (node.js): keep it fast, no answer in 5 seconds = hidden
 - error in the module = button hidden, reason in `Output -> VSCode Buttons`
 - after editing the module run `VSCode Buttons: Reload config`
-- together with `when.exists`: both have to agree
 - in the editor: `Create...` next to the field asks where to put it, writes a working example there, fills the field
   and opens the file
 
 ## Where `~/` works
 
-Everywhere a path is expected: `script`, `icon`, `cwd`, `when.exists`, `when.module`, items of `args` and values of
+Everywhere a path is expected: `script`, `icon`, `cwd`, `when.module`, items of `args` and values of
 `env` which start with `~/`, setting `vscodeButtons.configPath`.
 
 Also inside of inline `command`, where bash alone would not do it: bash expands `~/` only when it is **not** quoted, so
