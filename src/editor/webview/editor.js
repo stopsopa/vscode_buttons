@@ -227,6 +227,26 @@ const FIELDS = [
   },
 ];
 
+// Always visible line under a field saying which of the checked places it affects. Fields of places
+// which are not checked are hidden altogether (`show` in FIELDS), so what is on the screen always applies.
+const STATUSBAR_ONLY = "Status bar only.";
+const TREE_ONLY = "Lists only (sidebar, explorer, scm, debug, panel). No effect in the status bar.";
+
+const INFO = {
+  codicon: "Icon in the status bar. In lists and quick pick it is used only when no svg icon is set.",
+  text: `${STATUSBAR_ONLY} Lists and quick pick show label instead.`,
+  color: STATUSBAR_ONLY,
+  background: STATUSBAR_ONLY,
+  "position.align": `${STATUSBAR_ONLY} Side of the footer the button sits on.`,
+  "position.priority": `${STATUSBAR_ONLY} Higher number = more to the left within the chosen side.`,
+  "position.order": `${TREE_ONLY} Lower number = higher in the list.`,
+  "position.group": `${TREE_ONLY} Name of the collapsible folder the button is put in.`,
+  "terminal.name": "Used by run: terminal (default) and task. Not by background.",
+  "terminal.reuse": "Used by run: terminal (default) and task. Not by background.",
+  "terminal.focus": "Used by run: terminal (default) and task. Not by background.",
+  "terminal.clear": "Used by run: terminal (default) and task. Not by background.",
+};
+
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 let buttons = [];
@@ -542,6 +562,7 @@ function renderForm() {
           "div",
           { class: "field-value" },
           control(button, field, `field-${slug}`),
+          ...(INFO[field.key] ? [h("div", { class: "info" }, INFO[field.key])] : []),
           ...(field.note && field.note(button) ? [h("div", { class: "note" }, field.note(button))] : []),
         ),
       ),
