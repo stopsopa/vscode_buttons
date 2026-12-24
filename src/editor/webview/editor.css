@@ -248,6 +248,17 @@ textarea {
         height: 22px;
         flex: none;
       }
+
+      .color-picker {
+        flex: none;
+        width: 36px;
+        height: 26px;
+        padding: 0;
+        background: transparent;
+        border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
+        border-radius: 2px;
+        cursor: pointer;
+      }
     }
 
     .types {

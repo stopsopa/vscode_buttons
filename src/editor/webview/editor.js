@@ -162,9 +162,9 @@ const FIELDS = [
   {
     key: "color",
     label: "color",
-    kind: "text",
+    kind: "color",
     show: isStatusbar,
-    help: "Status bar text color: #rrggbb or id of a theme color (e.g. charts.green).",
+    help: "Status bar text color. Pick it with the color picker, or type: #rrggbb or id of a theme color (e.g. charts.green), which follows the theme.",
   },
   {
     key: "background",
@@ -214,6 +214,8 @@ const FIELDS = [
     help: "Render the button only in projects where this file or glob exists (relative to the root of the project), e.g. package.json or **/*.tf",
   },
 ];
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 let buttons = [];
 let selected = -1;
@@ -441,6 +443,22 @@ function control(button, field, testId) {
   });
   input.value = value;
 
+  // color picker writes #rrggbb to the text input next to it, the text input stays the source of truth:
+  // it can also hold what a picker can not express (id of a theme color)
+  if (field.kind === "color") {
+    const picker = h("input", {
+      type: "color",
+      class: "color-picker",
+      "data-color-for": field.key,
+      "aria-label": `pick ${field.label}`,
+      "data-testid": `${testId}-picker`,
+    });
+    if (HEX_COLOR.test(value)) {
+      picker.value = value;
+    }
+    return h("div", { class: "file-row" }, picker, input);
+  }
+
   if (field.kind === "file") {
     const row = h(
       "div",
@@ -589,8 +607,20 @@ function onFieldInput(element) {
 }
 
 $("form").addEventListener("input", (event) => {
-  if (event.target.dataset.field) {
-    onFieldInput(event.target);
+  const target = event.target;
+
+  if (target.dataset.colorFor) {
+    const input = document.querySelector(`[data-field="${target.dataset.colorFor}"]`);
+    input.value = target.value;
+    onFieldInput(input);
+  } else if (target.dataset.field) {
+    onFieldInput(target);
+
+    // typed valid hex: keep the picker next to the input in sync
+    const picker = document.querySelector(`[data-color-for="${target.dataset.field}"]`);
+    if (picker && HEX_COLOR.test(target.value.trim())) {
+      picker.value = target.value.trim();
+    }
   }
 });
 
