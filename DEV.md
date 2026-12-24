@@ -1,6 +1,6 @@
 # Try it
 
-Shortest path from fresh checkout to clicking a button. Details and config reference: [README.md](README.md).
+Shortest path from fresh checkout to clicking a button. Config reference: [CONFIG.md](CONFIG.md).
 
 Commands in the `xx` menu are ordered from the fastest way to see it working (top) to rarely used (bottom).
 

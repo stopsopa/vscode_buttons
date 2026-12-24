@@ -5,7 +5,7 @@
 # The same can be edited with a form: command "VSCode Buttons: Open editor (global config)".
 #
 # Every script runs with /bin/bash from the root directory of the project opened in the given window.
-# Full reference of all fields: README.md of the extension.
+# Full reference of all fields: CONFIG.md in the repository of the extension.
 
 version: 1
 
