@@ -286,7 +286,9 @@ textarea {
 }
 
 .tooltip {
-  max-width: 340px;
+  /* help texts use new lines for lists of examples */
+  white-space: pre-line;
+  max-width: 460px;
   padding: 6px 8px;
   color: var(--vscode-editorHoverWidget-foreground);
   background: var(--vscode-editorHoverWidget-background);

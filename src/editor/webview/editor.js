@@ -206,12 +206,24 @@ const FIELDS = [
     help: "Tree views: buttons with the same group are collected under one collapsible node.",
   },
 
-  { section: "Condition" },
+  { section: "Show only in some projects" },
   {
     key: "when.exists",
     label: "when.exists",
     kind: "text",
-    help: "Render the button only in projects where this file or glob exists (relative to the root of the project), e.g. package.json or **/*.tf",
+    placeholder: "empty = button is shown in every project",
+    help: [
+      "Buttons are global: by default every button is in every VS Code window.",
+      "Put a file name here and the button is shown only in windows whose project contains that file. In all other projects the button is hidden.",
+      "",
+      "Examples:",
+      "package.json  -> only in projects with package.json in their main directory (node projects)",
+      "docker-compose.yml  -> only in projects with docker compose",
+      "scripts/deploy.sh  -> path inside of the project, counted from its main directory",
+      "**/*.tf  -> pattern: only in projects with any .tf file in any directory",
+      "",
+      "Empty: no condition, shown everywhere.",
+    ].join("\n"),
   },
 ];
 
@@ -437,6 +449,7 @@ function control(button, field, testId) {
 
   const input = h("input", {
     type: field.kind === "number" ? "number" : "text",
+    placeholder: field.placeholder,
     spellcheck: "false",
     "data-field": field.key,
     "data-testid": testId,

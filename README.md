@@ -163,7 +163,7 @@ buttons:
 | `terminal.focus`    | boolean                 | `true`         | `false`: terminal is shown but keyboard focus stays in the editor                                                                       |
 | `terminal.clear`    | boolean                 | `false`        | clear the terminal before the run                                                                                                       |
 | `confirm`           | boolean                 | `false`        | ask "Run?" before execution                                                                                                             |
-| `when.exists`       | path or glob            | -              | render only in projects where it exists (relative to project root): `package.json`, `**/*.tf`                                           |
+| `when.exists`       | path or glob            | -              | condition. Empty: button is in every project. Set: button is shown only in projects containing that file, hidden in all others. `package.json` = file in the main directory of the project, `scripts/deploy.sh` = path inside of it, `**/*.tf` = pattern, any `.tf` file anywhere |
 | `enabled`           | boolean                 | `true`         | `false`: kept in the file, not rendered                                                                                                 |
 
 Paths in `script` and `icon`: absolute, `~/...` (home), or relative to the directory of the config file they are
