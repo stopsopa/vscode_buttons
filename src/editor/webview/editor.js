@@ -8,7 +8,8 @@
  *
  * The form is generated from FIELDS below: adding a new option of a button = one more entry there
  * (+ handling in src/config). Fields which make no sense for the chosen types / run mode are hidden
- * (`show`), their values are kept.
+ * (`show`), their values are kept. `note` is a warning shown under the field, for limits of VS Code
+ * user would otherwise discover by "it doesn't work".
  */
 
 const vscode = acquireVsCodeApi();
@@ -135,6 +136,10 @@ const FIELDS = [
     pick: "icon",
     preview: true,
     show: hasSvgPlace,
+    note: (button) =>
+      isStatusbar(button)
+        ? "Not shown in the status bar: VS Code can render only text and builtin icons there, never an image. For the status bar set codicon and / or text below. The svg is used in the other checked places."
+        : undefined,
     help: "Svg file: absolute, ~/..., or relative to the directory of this config. Used in tree views and quick pick. One file is enough: a one-color svg is recolored automatically for light and dark themes, a multicolor svg is shown as it is. Not possible in the status bar (VS Code limit), use codicon there.",
   },
   {
@@ -155,6 +160,10 @@ const FIELDS = [
     label: "color",
     kind: "color",
     show: isStatusbar,
+    note: (button) =>
+      button.background
+        ? "Ignored while background is set: VS Code then picks the text color itself to keep it readable."
+        : undefined,
     help: "Status bar text color. Pick it with the color picker, or type: #rrggbb or id of a theme color (e.g. charts.green), which follows the theme.",
   },
   {
@@ -529,7 +538,12 @@ function renderForm() {
           ),
           h("span", { id: tipId, popover: "hint", "data-popover": true, class: "right-top tooltip" }, field.help),
         ),
-        control(button, field, `field-${slug}`),
+        h(
+          "div",
+          { class: "field-value" },
+          control(button, field, `field-${slug}`),
+          ...(field.note && field.note(button) ? [h("div", { class: "note" }, field.note(button))] : []),
+        ),
       ),
     );
   }
@@ -600,7 +614,7 @@ function onFieldInput(element) {
   renderList();
 
   // these two decide which fields are visible
-  if (key === "type" || key === "run") {
+  if (key === "type" || key === "run" || key === "background") {
     renderForm();
   }
   if (field.preview) {
