@@ -2,14 +2,14 @@
  * Entry point of the "VSCode Buttons" extension.
  *
  * Purpose: user defines buttons in ~/.vscode_buttons/config.yaml (shared by all VS Code windows,
- * optionally extended per project by .vscode/buttons.yaml) and this extension renders them in the
+ * replaced per project by .vscode/vscode_buttons.yaml when that file exists) and this extension renders them in the
  * places VS Code allows (status bar, tree views in sidebar / explorer / scm / debug / panel, quick
  * pick) and runs their bash scripts from the root of the opened project.
  *
  * What happens in activate():
  *   1. create the pieces: Output channel, Runner, StatusBar, one ButtonsTree per tree view
  *   2. register commands (run, runById, open editor, add button, open yaml, reload, create example config)
- *   3. reload(): read global + project configs, filter by "when", hand buttons to all placements
+ *   3. reload(): read the local config of the project, or the global one when there is none, filter by "when", hand buttons to all placements
  *   4. watch the config files, settings and workspace folders: any change -> reload()
  */
 import * as vscode from "vscode";
@@ -17,7 +17,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { globalConfigPath, PROJECT_CONFIG_RELATIVE } from "./config/paths.ts";
+import { expandHome, globalConfigPath, PROJECT_CONFIG_RELATIVE } from "./config/paths.ts";
 import { loadConfigFile, mergeButtons } from "./config/load.ts";
 import { TREE_TYPES } from "./config/types.ts";
 import type { Button, TreeType } from "./config/types.ts";
@@ -27,6 +27,8 @@ import { ButtonsTree } from "./placements/tree.ts";
 import { pickButton } from "./placements/quickpick.ts";
 import { setIconCacheDir } from "./placements/icons.ts";
 import { EditorPanel } from "./editor/panel.ts";
+import type { EditorHost } from "./editor/panel.ts";
+import { evaluateCondition } from "./run/condition.ts";
 
 let buttons: Button[] = [];
 
@@ -48,32 +50,60 @@ function projectFiles(): string[] {
   );
 }
 
-// when.exists: plain relative path is checked directly, anything with glob characters through findFiles
-async function whenMatches(button: Button): Promise<boolean> {
-  const pattern = button.when?.exists;
+// when.exists for one folder. Path: relative to the root of the project, ~/ or absolute.
+// Plain path is checked directly, anything with glob characters through findFiles
+async function existsMatches(pattern: string | undefined, folder: vscode.WorkspaceFolder): Promise<boolean> {
   if (!pattern) {
     return true;
   }
 
-  const folders = vscode.workspace.workspaceFolders ?? [];
-  const isGlob = /[*?[\]{}]/.test(pattern);
+  const expanded = expandHome(pattern.trim(), os.homedir());
+  if (path.isAbsolute(expanded)) {
+    return fs.existsSync(expanded);
+  }
 
-  for (const folder of folders) {
-    if (isGlob) {
-      const found = await vscode.workspace.findFiles(
-        new vscode.RelativePattern(folder, pattern),
-        "**/{node_modules,.git}/**",
-        1,
-      );
-      if (found.length > 0) {
-        return true;
+  if (/[*?[\]{}]/.test(expanded)) {
+    const found = await vscode.workspace.findFiles(
+      new vscode.RelativePattern(folder, expanded),
+      "**/{node_modules,.git}/**",
+      1,
+    );
+    return found.length > 0;
+  }
+
+  return fs.existsSync(path.join(folder.uri.fsPath, expanded));
+}
+
+// Button is visible when at least one opened folder passes all its conditions (when.exists and
+// when.module). No condition: always visible. Failing module: hidden, with the reason to report
+async function whenMatches(button: Button): Promise<{ visible: boolean; error?: string }> {
+  const when = button.when;
+  if (!when) {
+    return { visible: true };
+  }
+
+  for (const folder of vscode.workspace.workspaceFolders ?? []) {
+    try {
+      const exists = await existsMatches(when.exists, folder);
+      if (!exists) {
+        continue;
       }
-    } else if (fs.existsSync(path.join(folder.uri.fsPath, pattern))) {
-      return true;
+      if (when.module) {
+        const accepted = await evaluateCondition(when.module, folder.uri.fsPath);
+        if (!accepted) {
+          continue;
+        }
+      }
+      return { visible: true };
+    } catch (error) {
+      return {
+        visible: false,
+        error: `button "${button.id}" hidden, when.module failed: ${(error as Error).message}`,
+      };
     }
   }
 
-  return false;
+  return { visible: false };
 }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -92,22 +122,33 @@ export function activate(context: vscode.ExtensionContext) {
 
   async function reload() {
     const home = os.homedir();
-    const globalResult = loadConfigFile({ file: settings().globalFile, home, source: "global" });
+    const errors: string[] = [];
+    let merged: Button[] = [];
 
-    let merged = globalResult.buttons;
-    const errors = [...globalResult.errors];
+    // local config of the project, when it exists, replaces the global one completely
+    // (several folders in one window: buttons of all their local configs together)
+    const localFiles = projectFiles().filter((file) => fs.existsSync(file));
 
-    for (const file of projectFiles()) {
-      const projectResult = loadConfigFile({ file, home, source: "project" });
-      merged = mergeButtons(merged, projectResult.buttons);
-      errors.push(...projectResult.errors);
+    if (localFiles.length > 0) {
+      for (const file of localFiles) {
+        const projectResult = loadConfigFile({ file, home, source: "project" });
+        merged = mergeButtons(merged, projectResult.buttons);
+        errors.push(...projectResult.errors);
+      }
+    } else {
+      const globalResult = loadConfigFile({ file: settings().globalFile, home, source: "global" });
+      merged = globalResult.buttons;
+      errors.push(...globalResult.errors);
     }
 
     const visible: Button[] = [];
     for (const button of merged) {
       const matches = await whenMatches(button);
-      if (matches) {
+      if (matches.visible) {
         visible.push(button);
+      }
+      if (matches.error) {
+        errors.push(matches.error);
       }
     }
     buttons = visible;
@@ -146,8 +187,18 @@ export function activate(context: vscode.ExtensionContext) {
     }
     watchers = [];
 
-    for (const file of [settings().globalFile, ...projectFiles()]) {
-      const pattern = new vscode.RelativePattern(vscode.Uri.file(path.dirname(file)), path.basename(file));
+    // project files are watched from the root of the folder: .vscode/ might not exist yet
+    const targets = [
+      { file: settings().globalFile, base: path.dirname(settings().globalFile), glob: path.basename(settings().globalFile) },
+      ...projectFiles().map((file) => ({
+        file,
+        base: path.dirname(path.dirname(file)),
+        glob: PROJECT_CONFIG_RELATIVE.split(path.sep).join("/"),
+      })),
+    ];
+
+    for (const { file, base, glob } of targets) {
+      const pattern = new vscode.RelativePattern(vscode.Uri.file(base), glob);
       const watcher = vscode.workspace.createFileSystemWatcher(pattern);
       watcher.onDidChange(() => scheduleReload(file));
       watcher.onDidCreate(() => scheduleReload(file));
@@ -155,6 +206,19 @@ export function activate(context: vscode.ExtensionContext) {
       watchers.push(watcher);
     }
   }
+
+  // what the builtin editor needs from here. Local file: of the first opened folder
+  const editorHost: EditorHost = {
+    extensionUri: context.extensionUri,
+    files: () => {
+      const folder = vscode.workspace.workspaceFolders?.[0];
+      return {
+        global: settings().globalFile,
+        local: folder ? path.join(folder.uri.fsPath, PROJECT_CONFIG_RELATIVE) : undefined,
+      };
+    },
+    onWritten: () => scheduleReload(),
+  };
 
   async function runById(id: unknown) {
     const button = buttons.find((candidate) => candidate.id === id);
@@ -186,24 +250,8 @@ export function activate(context: vscode.ExtensionContext) {
       if (answer === "Create example config") {
         await createExampleConfig();
       } else if (answer === "Open editor") {
-        EditorPanel.open(context.extensionUri, target);
+        EditorPanel.open(editorHost);
       }
-    }
-  }
-
-  async function openProjectEditor() {
-    const folders = vscode.workspace.workspaceFolders ?? [];
-    if (folders.length === 0) {
-      vscode.window.showWarningMessage("VSCode Buttons: no folder opened");
-      return;
-    }
-
-    let folder: vscode.WorkspaceFolder | undefined = folders[0];
-    if (folders.length > 1) {
-      folder = await vscode.window.showWorkspaceFolderPick({ placeHolder: "Buttons of which folder?" });
-    }
-    if (folder) {
-      EditorPanel.open(context.extensionUri, path.join(folder.uri.fsPath, PROJECT_CONFIG_RELATIVE));
     }
   }
 
@@ -234,24 +282,24 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("vscodeButtons.run", () => runPicked()),
     vscode.commands.registerCommand("vscodeButtons.runEditorTitle", () => runPicked("editorTitle")),
     vscode.commands.registerCommand("vscodeButtons.runById", runById),
-    vscode.commands.registerCommand("vscodeButtons.openEditor", () =>
-      EditorPanel.open(context.extensionUri, settings().globalFile),
+    vscode.commands.registerCommand("vscodeButtons.openEditor", () => EditorPanel.open(editorHost)),
+    vscode.commands.registerCommand("vscodeButtons.addButton", () => EditorPanel.open(editorHost, { add: true })),
+    vscode.commands.registerCommand("vscodeButtons.openProjectEditor", () =>
+      EditorPanel.open(editorHost, { scope: "local" }),
     ),
-    vscode.commands.registerCommand("vscodeButtons.addButton", () =>
-      EditorPanel.open(context.extensionUri, settings().globalFile, true),
-    ),
-    vscode.commands.registerCommand("vscodeButtons.openProjectEditor", openProjectEditor),
     vscode.commands.registerCommand("vscodeButtons.openConfigFile", openConfigFile),
     vscode.commands.registerCommand("vscodeButtons.reload", reload),
     vscode.commands.registerCommand("vscodeButtons.createExampleConfig", createExampleConfig),
     vscode.commands.registerCommand("vscodeButtons.showOutput", () => output.show(true)),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("vscodeButtons")) {
+        EditorPanel.filesChanged();
         watch();
         scheduleReload();
       }
     }),
     vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      EditorPanel.filesChanged();
       watch();
       scheduleReload();
     }),

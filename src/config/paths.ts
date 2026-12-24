@@ -13,7 +13,8 @@ import path from "node:path";
 
 export const DEFAULT_CONFIG_PATH = "~/.vscode_buttons/config.yaml";
 
-export const PROJECT_CONFIG_RELATIVE = path.join(".vscode", "buttons.yaml");
+// local config of a project. While it exists, the project uses only it and the global config is ignored there
+export const PROJECT_CONFIG_RELATIVE = path.join(".vscode", "vscode_buttons.yaml");
 
 export function expandHome(value: string, home: string): string {
   if (value === "~") {
@@ -36,4 +37,16 @@ export function resolveFrom(value: string, baseDir: string, home: string): strin
 export function globalConfigPath(setting: string | undefined, home: string): string {
   const value = setting && setting.trim() ? setting.trim() : DEFAULT_CONFIG_PATH;
   return resolveFrom(value, home, home);
+}
+
+// the opposite of expandHome: absolute path inside of home written as ~/..., so a config can be moved
+// between machines / users. Paths outside of home stay absolute
+export function portablePath(file: string, home: string): string {
+  if (file === home) {
+    return "~";
+  }
+  if (file.startsWith(home + path.sep)) {
+    return `~/${path.relative(home, file).split(path.sep).join("/")}`;
+  }
+  return file;
 }

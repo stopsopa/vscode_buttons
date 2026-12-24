@@ -259,7 +259,7 @@ cat <<EEE
   VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
 
   buttons config (global)  : ~/.vscode_buttons/config.yaml
-  buttons config (project) : <project>/.vscode/buttons.yaml
+  buttons config (local)   : <project>/.vscode/vscode_buttons.yaml (when exists, replaces global in that project)
   example config           : examples/config.yaml
   docs                     : README.md, PLAN.md
 

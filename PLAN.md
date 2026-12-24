@@ -201,3 +201,7 @@ Same set mirrored as `package.json` scripts where typical (`build`, `watch`, `ty
   and has to work offline
 - plugin icon: `streamline-ultimate:command-button-keyboard` in `media/` (CC BY 4.0), `examples/icons/*.svg` are hand drawn
 - manual verification in Extension Development Host not done yet (README, "Quick start")
+- local config renamed to `.vscode/vscode_buttons.yaml` and it now REPLACES the global config in its project (was: merged
+  by id). Editor has tabs "Global config" / "Local config", local one is created by "Migrate to local"
+- `when.module`: path of ES module, `export default async (projectRoot) => boolean`, editor can create a template
+- `~/` accepted in every path, also quoted inside of inline `command`

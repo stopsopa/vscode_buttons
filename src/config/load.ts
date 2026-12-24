@@ -5,8 +5,9 @@
  *   - never throws: broken yaml or one broken button must not take down all other buttons,
  *     problems are returned as `errors` and shown to the user in the Output channel
  *   - missing file is not an error (fresh install has no config yet)
- *   - project config (<project>/.vscode/buttons.yaml) is merged on top of the global one:
- *     the same id replaces the global button in its place, new ids are appended
+ *   - local config of a project (<project>/.vscode/vscode_buttons.yaml), when it exists, is used INSTEAD
+ *     of the global one (decided in extension.ts). mergeButtons joins local configs of several folders
+ *     opened in one window: the same id replaces in place, new ids are appended
  *
  * Steps of parseConfig:
  *   1. parse yaml
@@ -74,6 +75,16 @@ function normalizeIcon(icon: RawButton["icon"], baseDir: string, home: string): 
   return undefined;
 }
 
+function normalizeWhen(when: RawButton["when"], baseDir: string, home: string): Button["when"] {
+  const exists = text(when?.exists);
+  const module = text(when?.module);
+
+  if (exists || module) {
+    return { exists, module: module ? resolveFrom(module, baseDir, home) : undefined };
+  }
+  return undefined;
+}
+
 function text(value: string | undefined | null): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
@@ -124,7 +135,7 @@ function normalize(raw: RawButton, options: ParseOptions): Button {
       clear: raw.terminal?.clear ?? false,
     },
     confirm: raw.confirm ?? false,
-    when: text(raw.when?.exists) ? { exists: raw.when?.exists } : undefined,
+    when: normalizeWhen(raw.when, baseDir, options.home),
     source: options.source,
     file: options.file,
   };

@@ -21,7 +21,18 @@ body {
   font-size: var(--vscode-font-size);
 }
 
-button {
+/* tabs of the configs (vanilla-tabs.css): colors from the theme instead of its fixed gray */
+[data-vanilla-tabs] {
+  --vanilla-tabs-lines-color: var(--vscode-foreground);
+  margin-top: 12px;
+}
+
+#editor-root {
+  padding: 0 12px 16px;
+}
+
+/* prev / next arrows injected by vanilla-tabs keep their own look */
+button:not([data-vanilla-tabs-nav]) {
   font: inherit;
   padding: 4px 10px;
   border: 1px solid var(--vscode-button-border, transparent);
@@ -117,6 +128,14 @@ textarea {
     color: var(--vscode-descriptionForeground);
     font-family: var(--vscode-editor-font-family);
   }
+}
+
+.scope-info {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--vscode-textBlockQuote-background);
+  border-left: 3px solid var(--vscode-focusBorder);
+  line-height: 1.45;
 }
 
 .notice {
@@ -287,18 +306,24 @@ textarea {
 
       .type {
         display: flex;
-        align-items: baseline;
-        gap: 6px;
-        cursor: pointer;
+        align-items: center;
+        gap: 8px;
 
-        b {
-          min-width: 86px;
-          font-family: var(--vscode-editor-font-family);
-          font-weight: 600;
-        }
+        label {
+          display: flex;
+          align-items: baseline;
+          gap: 6px;
+          cursor: pointer;
 
-        span {
-          color: var(--vscode-descriptionForeground);
+          b {
+            min-width: 86px;
+            font-family: var(--vscode-editor-font-family);
+            font-weight: 600;
+          }
+
+          span {
+            color: var(--vscode-descriptionForeground);
+          }
         }
       }
     }
@@ -330,5 +355,33 @@ textarea {
 
   p {
     margin: 0 0 8px;
+  }
+}
+
+/* tooltip of a type: schematic of the VS Code window with the place of the button highlighted, text under it */
+.tooltip-diagram {
+  width: 300px;
+
+  .diagram {
+    width: 100%;
+    height: auto;
+    margin-bottom: 6px;
+  }
+
+  .diagram-frame {
+    fill: none;
+    stroke: var(--vscode-editorHoverWidget-foreground);
+    stroke-width: 1;
+    opacity: 0.45;
+  }
+
+  .diagram-icon {
+    fill: var(--vscode-editorHoverWidget-foreground);
+    opacity: 0.2;
+  }
+
+  .diagram-hit {
+    fill: var(--vscode-focusBorder);
+    stroke: none;
   }
 }

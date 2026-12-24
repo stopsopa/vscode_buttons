@@ -1,5 +1,5 @@
 /**
- * Types of the buttons config (~/.vscode_buttons/config.yaml and <project>/.vscode/buttons.yaml).
+ * Types of the buttons config (~/.vscode_buttons/config.yaml and <project>/.vscode/vscode_buttons.yaml).
  *
  * Two shapes exist on purpose:
  *   - RawButton: exactly what user wrote in yaml (everything optional, loose). This is what the
@@ -71,7 +71,7 @@ export type RawButton = {
     clear?: boolean;
   };
   confirm?: boolean;
-  when?: { exists?: string };
+  when?: { exists?: string; module?: string };
   enabled?: boolean;
 };
 
@@ -115,7 +115,8 @@ export type Button = {
     clear: boolean;
   };
   confirm: boolean;
-  when?: { exists?: string };
+  // exists: as written (relative to root of the project, ~/ or absolute). module: absolute path
+  when?: { exists?: string; module?: string };
   source: ConfigSource;
   // file the button was defined in
   file: string;

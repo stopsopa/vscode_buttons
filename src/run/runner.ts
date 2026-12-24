@@ -20,8 +20,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { expandHome } from "../config/paths.ts";
 import type { Button } from "../config/types.ts";
-import { bashArgs, launcherScript, shellQuote } from "./shell.ts";
+import { bashArgs, expandTildeValue, launcherScript, shellQuote } from "./shell.ts";
 
 const BASH = process.platform === "win32" ? "bash" : "/bin/bash";
 
@@ -81,9 +82,10 @@ export class Runner {
       );
     }
 
-    const cwd = button.cwd ? path.resolve(root, button.cwd) : root;
+    // relative to the root of the project, ~/ and absolute paths work too
+    const cwd = button.cwd ? path.resolve(root, expandHome(button.cwd.trim(), os.homedir())) : root;
     const env = this.buildEnv(button, root);
-    const args = bashArgs(button);
+    const args = bashArgs(button, os.homedir());
 
     if (button.run === "background") {
       this.runBackground(button, cwd, env, args);
@@ -137,7 +139,9 @@ export class Runner {
     const file = editor && isFile ? editor.document.uri.fsPath : "";
 
     return {
-      ...button.env,
+      ...Object.fromEntries(
+        Object.entries(button.env).map(([name, value]) => [name, expandTildeValue(value, os.homedir())]),
+      ),
       VSCODE_BUTTONS_ID: button.id,
       VSCODE_BUTTONS_WORKSPACE: root,
       VSCODE_BUTTONS_FILE: file,

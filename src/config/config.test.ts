@@ -12,7 +12,13 @@ import { expandHome, globalConfigPath, resolveFrom } from "./paths.ts";
 import { validateButtons } from "./validate.ts";
 import { mergeButtons, parseConfig } from "./load.ts";
 import { readRawButtons, updateButtons } from "./save.ts";
-import { bashArgs, launcherScript, shellQuote } from "../run/shell.ts";
+import { bashArgs, expandTildeInCommand, launcherScript, shellQuote } from "../run/shell.ts";
+import { migrateConfig } from "./save.ts";
+import { portablePath } from "./paths.ts";
+import { evaluateCondition } from "../run/condition.ts";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { recolorSvg } from "../placements/svg.ts";
 
 const relativeFilename = "src/config/config.test.ts";
@@ -294,5 +300,87 @@ describe(`describe_test: ${relativeFilename} recolorSvg`, () => {
   it("multicolor picture is not touched", () => {
     const svg = `<svg><path fill="#ff0000"/><path fill="#00ff00"/></svg>`;
     assert.strictEqual(recolorSvg(svg, "#fff"), undefined);
+  });
+});
+
+describe(`describe_test: ${relativeFilename} tilde`, () => {
+  it("quoted ~/ in inline command, unquoted left to bash", () => {
+    assert.strictEqual(
+      expandTildeInCommand(`/bin/bash "~/a b/x.sh" '~/c' ~/d "x~/e"`, "/home/me"),
+      `/bin/bash "/home/me/a b/x.sh" '/home/me/c' ~/d "x~/e"`,
+    );
+  });
+
+  it("bashArgs with home", () => {
+    assert.deepStrictEqual(
+      bashArgs({ id: "a", script: undefined, command: `ls "~/x"`, args: ["~/y", "z~/"] }, "/home/me"),
+      ["-c", `ls "/home/me/x"`, "vscode-buttons:a", "/home/me/y", "z~/"],
+    );
+  });
+
+  it("portablePath", () => {
+    assert.strictEqual(portablePath("/home/me/a/b", "/home/me"), "~/a/b");
+    assert.strictEqual(portablePath("/home/meme/a", "/home/me"), "/home/meme/a");
+  });
+});
+
+describe(`describe_test: ${relativeFilename} migrateConfig`, () => {
+  it("rebases relative paths, keeps the rest, replaces header", () => {
+    const result = migrateConfig(
+      `# global header
+version: 1
+buttons:
+  # keep me
+  - id: a
+    script: scripts/a.sh
+    icon: icons/a.svg
+    when: { module: when.mjs, exists: package.json }
+  - id: b
+    command: pwd
+    icon: { light: ~/l.svg, dark: /abs/d.svg }
+`,
+      "/home/me/.vscode_buttons",
+      "/home/me",
+    );
+
+    assert.match(result, /^# Local buttons of this project/);
+    assert.ok(!result.includes("global header"));
+    assert.match(result, /# keep me/);
+    assert.match(result, /script: ~\/\.vscode_buttons\/scripts\/a\.sh/);
+    assert.match(result, /icon: ~\/\.vscode_buttons\/icons\/a\.svg/);
+    assert.match(result, /module: ~\/\.vscode_buttons\/when\.mjs/);
+    assert.match(result, /exists: package\.json/);
+    assert.match(result, /light: ~\/l\.svg, dark: \/abs\/d\.svg/);
+  });
+
+  it("empty global config", () => {
+    assert.match(migrateConfig(``, "/cfg", "/home/me"), /version: 1\nbuttons: \[\]\n$/);
+  });
+});
+
+describe(`describe_test: ${relativeFilename} evaluateCondition`, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vscode-buttons-test-"));
+  const write = (name: string, content: string) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, content);
+    return file;
+  };
+
+  it("async function gets project root", async () => {
+    const file = write("ok.mjs", `export default async (root) => root === "/project";`);
+    const yes = await evaluateCondition(file, "/project");
+    const no = await evaluateCondition(file, "/other");
+    assert.strictEqual(yes, true);
+    assert.strictEqual(no, false);
+  });
+
+  it("no default function, throwing module, timeout", async () => {
+    const noDefault = write("nodefault.mjs", `export const x = 1;`);
+    const throwing = write("throwing.mjs", `export default () => { throw new Error("boom"); };`);
+    const slow = write("slow.mjs", `export default () => new Promise(() => {});`);
+
+    await assert.rejects(evaluateCondition(noDefault, "/p"), /default export has to be a function/);
+    await assert.rejects(evaluateCondition(throwing, "/p"), /boom/);
+    await assert.rejects(evaluateCondition(slow, "/p", 50), /no answer in 50ms/);
   });
 });

@@ -12,7 +12,9 @@ extension has a builtin editor (form) for that file, editing yaml by hand works 
 - [Environment variables given to the script](#environment-variables-given-to-the-script)
 - [Builtin editor](#builtin-editor)
 - [Commands of the extension](#commands-of-the-extension)
-- [Project config](#project-config)
+- [Local config of a project](#local-config-of-a-project)
+- [Condition module (`when.module`)](#condition-module-whenmodule)
+- [Where `~/` works](#where--works)
 - [Limits of VS Code](#limits-of-vs-code)
 - [Development](#development)
 
@@ -145,7 +147,7 @@ buttons:
 | `script`            | path                    | one of the two | bash script file, executed with `/bin/bash <script> <args>`                                                                             |
 | `command`           | string                  | one of the two | inline bash, `/bin/bash -c <command>`, `args` are `$1`, `$2`...                                                                         |
 | `args`              | list                    | `[]`           | arguments of the script                                                                                                                 |
-| `cwd`               | path                    | project root   | relative to the root of the project                                                                                                     |
+| `cwd`               | path                    | project root   | relative to the root of the project, `~/...` or absolute |
 | `env`               | map                     | `{}`           | extra environment variables                                                                                                             |
 | `type`              | string or list          | `statusbar`    | where it is rendered, see the table above                                                                                               |
 | `icon`              | path                    | -              | svg file, one is enough: a one-color svg is recolored automatically for light and dark themes, a multicolor one is shown as it is. Not used in the status bar. `{ light, dark }` with two files is still accepted and used as given |
@@ -163,10 +165,11 @@ buttons:
 | `terminal.focus`    | boolean                 | `true`         | `false`: terminal is shown but keyboard focus stays in the editor                                                                       |
 | `terminal.clear`    | boolean                 | `false`        | clear the terminal before the run                                                                                                       |
 | `confirm`           | boolean                 | `false`        | ask before execution: small list at the top with Run / Cancel (Enter runs, Esc cancels) |
-| `when.exists`       | path or glob            | -              | condition. Empty: button is in every project. Set: button is shown only in projects containing that file, hidden in all others. `package.json` = file in the main directory of the project, `scripts/deploy.sh` = path inside of it, `**/*.tf` = pattern, any `.tf` file anywhere |
+| `when.exists`       | path or glob            | -              | condition. Empty: button is in every project. Set: button is shown only in projects containing that file, hidden in all others. Also `~/...` and absolute paths. `package.json` = file in the main directory of the project, `scripts/deploy.sh` = path inside of it, `**/*.tf` = pattern, any `.tf` file anywhere |
+| `when.module`       | path                    | -              | your own condition: ES module, `export default async (projectRoot) => boolean`. See "Condition module" |
 | `enabled`           | boolean                 | `true`         | `false`: kept in the file, not rendered                                                                                                 |
 
-Paths in `script` and `icon`: absolute, `~/...` (home), or relative to the directory of the config file they are
+Paths in `script`, `icon` and `when.module`: absolute, `~/...` (home), or relative to the directory of the config file they are
 written in.
 
 `run`:
@@ -220,7 +223,7 @@ comments and the order of keys of existing buttons are kept.
 | -------------------------------------------------- | ----------------------------------------- |
 | `VSCode Buttons: Run button...`                    | pick any button from a list               |
 | `VSCode Buttons: Manage buttons (open editor, global config)`      | form for `~/.vscode_buttons/config.yaml`  |
-| `VSCode Buttons: Manage buttons (open editor, project config ...)` | form for `<project>/.vscode/buttons.yaml` |
+| `VSCode Buttons: Manage buttons (open editor, local config of this project)` | the same editor, tab of `<project>/.vscode/vscode_buttons.yaml` |
 | `VSCode Buttons: Open config file (yaml)`          | the global yaml in text editor            |
 | `VSCode Buttons: Reload config`                    | force reload (normally automatic)         |
 | `VSCode Buttons: Create example config`            | copy the example when no config exists    |
@@ -229,13 +232,59 @@ comments and the order of keys of existing buttons are kept.
 Settings: `vscodeButtons.configPath` (default `~/.vscode_buttons/config.yaml`), `vscodeButtons.projectConfig`
 (default `true`).
 
-## Project config
+## Local config of a project
 
-Optional `<project>/.vscode/buttons.yaml`, the same format. Merged on top of the global config: a button with the same
-`id` replaces the global one, other ones are added. To hide a global button in one project: repeat its `id` there with
-`enabled: false` (and its `command`).
+`<project>/.vscode/vscode_buttons.yaml`, the same format as the global config.
 
-Because it can run scripts, it is loaded only in **trusted** workspaces.
+**While this file exists, the project uses only the buttons defined in it. The global config is ignored in that
+project** (not merged). Other projects are not affected. Delete the file and the project is back on global buttons.
+
+How to get it: open the editor, in the tab "Global config" press **Migrate to local** (visible when a folder is opened
+and it has no local config yet). It copies the whole global config to `.vscode/vscode_buttons.yaml` (paths which were
+relative to `~/.vscode_buttons/` are rewritten to `~/.vscode_buttons/...`, so they still work) and adds a second tab
+"Local config (this project)" with the same editor. From then on you manage both: the local tab for this project, the
+global tab for all projects without a local config. The global tab says when it is not used in the current project.
+
+Several folders in one window: buttons of all their local configs together; the editor edits the one of the first folder.
+
+Because it can run scripts, the local config is loaded only in **trusted** workspaces.
+
+## Condition module (`when.module`)
+
+For rules a file check can not express. Path of an ES module, its default export decides:
+
+```js
+// ~/.vscode_buttons/when-deploy.mjs
+import fs from "node:fs";
+import path from "node:path";
+
+export default async function (projectRoot) {
+  // true: button shown in this project, false: hidden
+  return fs.existsSync(path.join(projectRoot, "deploy.sh"));
+}
+```
+
+```yaml
+when:
+  module: ~/.vscode_buttons/when-deploy.mjs
+```
+
+- called with the absolute path of the main directory of the project, on every reload of the config
+- runs inside of VS Code (node.js): keep it fast, no answer in 5 seconds = hidden
+- error in the module = button hidden, reason in `Output -> VSCode Buttons`
+- after editing the module run `VSCode Buttons: Reload config`
+- together with `when.exists`: both have to agree
+- in the editor: `Create...` next to the field asks where to put it, writes a working example there, fills the field
+  and opens the file
+
+## Where `~/` works
+
+Everywhere a path is expected: `script`, `icon`, `cwd`, `when.exists`, `when.module`, items of `args` and values of
+`env` which start with `~/`, setting `vscodeButtons.configPath`.
+
+Also inside of inline `command`, where bash alone would not do it: bash expands `~/` only when it is **not** quoted, so
+`"~/my dir/x.sh"` normally fails with "No such file or directory". The extension rewrites a quote followed by `~/`
+(`"~/` and `'~/`) to the real home directory before running, the rest of the command is left to bash.
 
 ## Limits of VS Code
 

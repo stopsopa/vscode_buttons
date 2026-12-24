@@ -1,3 +1,13 @@
+/*
+ * Copy of vanilla-tabs.css from skill "vanilla-tabs" (https://github.com/stopsopa/tabs), not edited.
+ *
+ * Imported: <link> in src/editor/webview/editor.html (the webview of the buttons editor, no bundler,
+ * files are only copied to dist/webview by esbuild.ts).
+ * Script: vendor/vanilla-tabs.esm.js, imported by editor.js which calls vanillaTabs.autoenable().
+ * Used for: tabs "Global config" / "Local config" of the editor. Colors are set through the css
+ * variables in editor.css, never here.
+ * Find usages: search for "data-vanilla-tabs".
+ */
 /**
  * @author Szymon Działowski
  * @ver 0.1 - 2015-10-21 - first jQuery based implementation

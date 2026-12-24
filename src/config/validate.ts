@@ -152,6 +152,9 @@ export function validateButton(raw: unknown, index: number): string[] {
       if (!isOptional(button.when.exists, "string")) {
         add(`"when.exists" has to be a string (path or glob relative to root of the project)`);
       }
+      if (!isOptional(button.when.module, "string")) {
+        add(`"when.module" has to be a string (path of a module with the condition)`);
+      }
     } else {
       add(`"when" has to be an object`);
     }

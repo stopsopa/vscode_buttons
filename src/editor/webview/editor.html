@@ -2,55 +2,98 @@
 <!--
   UI of the builtin buttons editor, loaded into a VS Code webview by src/editor/panel.ts.
   {{base}}, {{nonce}} and {{cspSource}} are replaced there before the html is given to the webview.
-  Everything is local (strict CSP): no CDN, the interestfor polyfill is a vendored copy.
+  Everything is local (strict CSP): no CDN, the interestfor polyfill and vanilla-tabs are vendored copies.
   style-src 'unsafe-inline' only because that polyfill injects a <style> element when it is active.
+  script-src {{cspSource}}: editor.js imports vendor/vanilla-tabs.esm.js, a nonce doesn't cover imports.
+
+  Layout: tabs = configs ("scopes"). "Global" is always there, "Local" is added by editor.js when the
+  project has .vscode/vscode_buttons.yaml. There is one copy of the editor (#editor-root): editor.js
+  moves it into the panel of the active tab and swaps the data it shows.
 -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src data:; style-src {{cspSource}} 'unsafe-inline'; script-src 'nonce-{{nonce}}';"
+      content="default-src 'none'; img-src data:; style-src {{cspSource}} 'unsafe-inline'; script-src 'nonce-{{nonce}}' {{cspSource}};"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{{base}}/popover.css" />
+    <link rel="stylesheet" href="{{base}}/vanilla-tabs.css" />
     <link rel="stylesheet" href="{{base}}/editor.css" />
     <title>Buttons</title>
   </head>
   <body>
-    <header class="toolbar">
-      <button type="button" id="save" class="primary" data-testid="editor-save">Save</button>
-      <button type="button" id="revert" class="secondary" data-testid="editor-revert">Revert</button>
-      <button type="button" id="open-raw" class="secondary" data-testid="editor-open-raw">Open yaml</button>
-      <span id="status" class="status" data-testid="editor-status"></span>
-      <span id="file" class="file" data-testid="editor-file"></span>
-    </header>
+    <div data-vanilla-tabs id="scopes">
+      <div data-buttons>
+        <span data-scope="global" data-testid="tab-global">Global config</span>
+      </div>
+      <div data-tabs>
+        <div data-scope-panel="global">
+          <div id="editor-root">
+            <header class="toolbar">
+              <button type="button" id="save" class="primary" data-testid="editor-save">Save</button>
+              <button type="button" id="revert" class="secondary" data-testid="editor-revert">Revert</button>
+              <button type="button" id="open-raw" class="secondary" data-testid="editor-open-raw">Open yaml</button>
+              <button
+                type="button"
+                id="migrate"
+                class="secondary"
+                interestfor="tip-migrate"
+                hidden
+                data-testid="editor-migrate"
+              >
+                Migrate to local
+              </button>
+              <span id="status" class="status" data-testid="editor-status"></span>
+              <span id="file" class="file" data-testid="editor-file"></span>
+            </header>
 
-    <div id="notice" class="notice" hidden data-testid="editor-notice">
-      <span id="notice-text"></span>
-      <button type="button" id="notice-reload" class="secondary" data-testid="editor-notice-reload">
-        Reload from disk
-      </button>
+            <div id="scope-info" class="scope-info" hidden data-testid="editor-scope-info"></div>
+
+            <div id="notice" class="notice" hidden data-testid="editor-notice">
+              <span id="notice-text">
+                The file changed on disk while you have unsaved changes here. Save overwrites buttons in the file.
+              </span>
+              <button type="button" id="notice-reload" class="secondary" data-testid="editor-notice-reload">
+                Reload from disk
+              </button>
+            </div>
+
+            <ul id="errors" class="errors" hidden data-testid="editor-errors"></ul>
+
+            <main class="layout">
+              <aside class="list">
+                <div class="list-actions">
+                  <button type="button" id="add" class="primary" data-testid="list-add">Add</button>
+                  <button type="button" id="duplicate" class="secondary" data-testid="list-duplicate">
+                    Duplicate
+                  </button>
+                  <button type="button" id="up" class="secondary" data-testid="list-up" aria-label="move up">↑</button>
+                  <button type="button" id="down" class="secondary" data-testid="list-down" aria-label="move down">
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    id="delete"
+                    class="danger"
+                    popovertarget="confirm-delete"
+                    data-testid="list-delete"
+                  >
+                    Delete
+                  </button>
+                </div>
+                <ul id="buttons" class="buttons" data-testid="list-buttons"></ul>
+              </aside>
+
+              <section id="form" class="form" data-testid="editor-form"></section>
+            </main>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <ul id="errors" class="errors" hidden data-testid="editor-errors"></ul>
-
-    <main class="layout">
-      <aside class="list">
-        <div class="list-actions">
-          <button type="button" id="add" class="primary" data-testid="list-add">Add</button>
-          <button type="button" id="duplicate" class="secondary" data-testid="list-duplicate">Duplicate</button>
-          <button type="button" id="up" class="secondary" data-testid="list-up" aria-label="move up">↑</button>
-          <button type="button" id="down" class="secondary" data-testid="list-down" aria-label="move down">↓</button>
-          <button type="button" id="delete" class="danger" popovertarget="confirm-delete" data-testid="list-delete">
-            Delete
-          </button>
-        </div>
-        <ul id="buttons" class="buttons" data-testid="list-buttons"></ul>
-      </aside>
-
-      <section id="form" class="form" data-testid="editor-form"></section>
-    </main>
+    <span id="tip-migrate" popover="hint" data-popover class="bottom-left tooltip"></span>
 
     <div id="confirm-delete" popover data-popover class="bottom-left popconfirm" data-testid="confirm-delete">
       <p>Delete button <b id="confirm-delete-name"></b>?</p>

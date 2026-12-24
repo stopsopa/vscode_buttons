@@ -10,7 +10,14 @@
  * (+ handling in src/config). Fields which make no sense for the chosen types / run mode are hidden
  * (`show`), their values are kept. `note` is a warning shown under the field, for limits of VS Code
  * user would otherwise discover by "it doesn't work".
+ *
+ * Two configs ("scopes") are edited, each in its own tab: global (~/.vscode_buttons/config.yaml) and
+ * local (<project>/.vscode/vscode_buttons.yaml, the tab exists only when the file does). There is one
+ * copy of the editor in the page: variables `buttons`, `selected`, `dirty` always belong to the active
+ * scope, the state of the other one waits in `scopes`. Switching a tab = stash(), restore(), move
+ * #editor-root to the panel of that tab, refresh(). Unsaved changes of both scopes survive switching.
  */
+import vanillaTabs from "./vendor/vanilla-tabs.esm.js";
 
 const vscode = acquireVsCodeApi();
 
@@ -27,6 +34,75 @@ const TYPE_HINTS = {
   editorTitle: "launcher icon in the editor title bar",
   palette: 'only in command "Run button..."',
 };
+
+// tooltip of each type: where to look for the button and what it looks like there
+const TYPE_WHERE = {
+  statusbar:
+    "Bottom edge of the window. A small item: builtin icon (codicon) + text. Left or right side: position.align, order within the side: position.priority.",
+  sidebar:
+    'Activity bar (the column of big icons at the edge) gets a new "Buttons" icon. Click it: the side bar shows the list of buttons, each a row with its svg icon and label.',
+  explorer:
+    'Open Explorer (the first icon of the activity bar). At the bottom of the side bar, under the files, there is a collapsible section "Buttons" with rows: icon + label.',
+  scm: 'Open Source Control (the branch icon). Under the list of changes there is a collapsible section "Buttons" with rows: icon + label.',
+  debug:
+    'Open Run and Debug (the bug icon). Under Variables / Breakpoints there is a collapsible section "Buttons" with rows: icon + label.',
+  panel:
+    'Bottom panel, where Terminal, Problems and Output are: a tab "Buttons". Open it: list of rows, icon + label.',
+  editorTitle:
+    "Top right corner of every opened file, next to the split editor icon: one lightning icon. One button of this type: click runs it. More of them: click opens a list to choose from.",
+  palette:
+    'Not visible anywhere. Cmd+Shift+P, type "Run button", Enter: a list at the top of the window with all buttons. Every button is in that list, this type means: only there.',
+};
+
+// Schematic of the VS Code window, 220 x 140. Per type: rectangles to highlight [x, y, width, height]
+const DIAGRAM_FRAME = [
+  [0, 0, 220, 140], // window
+  [0, 0, 16, 126], // activity bar
+  [16, 0, 54, 126], // side bar
+  [70, 0, 150, 12], // editor title bar
+  [70, 90, 150, 36], // bottom panel
+  [0, 126, 220, 14], // status bar
+];
+const DIAGRAM_ICONS = [6, 20, 34, 48, 62]; // y of the icons in the activity bar
+const DIAGRAM_ROWS = (x, y, width) => [
+  [x, y, width, 5],
+  [x, y + 8, width - 8, 5],
+  [x, y + 16, width - 4, 5],
+];
+const DIAGRAM_HITS = {
+  statusbar: [
+    [22, 129, 30, 8],
+    [176, 129, 30, 8],
+  ],
+  sidebar: [[3, 62, 10, 10], ...DIAGRAM_ROWS(21, 8, 44)],
+  explorer: [[3, 6, 10, 10], ...DIAGRAM_ROWS(21, 96, 44)],
+  scm: [[3, 34, 10, 10], ...DIAGRAM_ROWS(21, 96, 44)],
+  debug: [[3, 48, 10, 10], ...DIAGRAM_ROWS(21, 96, 44)],
+  panel: [[74, 93, 26, 6], ...DIAGRAM_ROWS(76, 103, 70)],
+  editorTitle: [[204, 2, 9, 8]],
+  palette: [[100, 4, 90, 9], ...DIAGRAM_ROWS(104, 17, 82)],
+};
+
+function svg(tag, attributes = {}, ...children) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, String(value));
+  }
+  element.append(...children);
+  return element;
+}
+
+function typeDiagram(type) {
+  const rect = ([x, y, width, height], cls) => svg("rect", { x, y, width, height, rx: 1.5, class: cls });
+
+  return svg(
+    "svg",
+    { viewBox: "-1 -1 222 142", class: "diagram", "aria-hidden": "true" },
+    ...DIAGRAM_FRAME.map((box) => rect(box, "diagram-frame")),
+    ...DIAGRAM_ICONS.map((y) => rect([3, y, 10, 10], "diagram-icon")),
+    ...DIAGRAM_HITS[type].map((box) => rect(box, "diagram-hit")),
+  );
+}
 
 const typesOf = (button) => {
   if (Array.isArray(button.type)) {
@@ -83,7 +159,7 @@ const FIELDS = [
     key: "cwd",
     label: "cwd",
     kind: "text",
-    help: "Working directory relative to the root of the project. Default: the root itself.",
+    help: "Working directory: relative to the root of the project, ~/... or absolute. Default: the root itself.",
   },
   {
     key: "env",
@@ -221,8 +297,27 @@ const FIELDS = [
       "docker-compose.yml  -> only in projects with docker compose",
       "scripts/deploy.sh  -> path inside of the project, counted from its main directory",
       "**/*.tf  -> pattern: only in projects with any .tf file in any directory",
+      "~/work/.marker or /etc/hosts  -> ~/ and absolute paths work too (then it is not about the project)",
       "",
       "Empty: no condition, shown everywhere.",
+    ].join("\n"),
+  },
+  {
+    key: "when.module",
+    label: "when.module",
+    kind: "file",
+    pick: "module",
+    create: true,
+    placeholder: "empty = no own condition",
+    help: [
+      "Your own code deciding where the button is shown. Path of an ES module (.mjs): absolute, ~/..., or relative to the directory of this config.",
+      "",
+      "Its default export is called for the project opened in the window:",
+      "export default async function (projectRoot) { return true; }",
+      "true -> button shown, false -> hidden. Error or no answer in 5 seconds -> hidden, reason in Output.",
+      "",
+      "Create...: you pick the place, a working example is written there, its path lands in this field and the file opens for editing.",
+      "Used together with when.exists: both have to agree. After editing the module run: Reload config.",
     ].join("\n"),
   },
 ];
@@ -248,6 +343,23 @@ const INFO = {
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+// state of one scope while its tab is not the active one, see the top comment
+const newScopeState = () => ({
+  buttons: [],
+  selected: -1,
+  dirty: false,
+  file: "",
+  errors: [],
+  // "file changed on disk while you have unsaved changes"
+  notice: false,
+  // the file exists. Always true for global (Save creates it), local: only after migration
+  exists: false,
+});
+const scopes = { global: newScopeState(), local: newScopeState() };
+let scope = "global";
+// path the local config has / would have, null: no folder opened
+let localFile = null;
 
 let buttons = [];
 let selected = -1;
@@ -395,6 +507,7 @@ function setDirty(value) {
 }
 
 function showErrors(errors) {
+  scopes[scope].errors = errors;
   const list = $("errors");
   list.replaceChildren(...errors.map((error) => h("li", {}, error)));
   list.hidden = errors.length === 0;
@@ -446,7 +559,29 @@ function control(button, field, testId) {
           "data-field": field.key,
           "data-testid": `${testId}-${type}`,
         });
-        return h("label", { class: "type" }, checkbox, h("b", {}, type), h("span", {}, TYPE_HINTS[type]));
+        const tipId = `tip-type-${type}`;
+        return h(
+          "div",
+          { class: "type" },
+          h("label", {}, checkbox, h("b", {}, type), h("span", {}, TYPE_HINTS[type])),
+          h(
+            "button",
+            {
+              type: "button",
+              class: "help",
+              interestfor: tipId,
+              "aria-label": `where is ${type}`,
+              "data-testid": `help-type-${type}`,
+            },
+            "?",
+          ),
+          h(
+            "span",
+            { id: tipId, popover: "hint", "data-popover": true, class: "right tooltip tooltip-diagram" },
+            typeDiagram(type),
+            h("span", {}, TYPE_WHERE[type]),
+          ),
+        );
       }),
     );
   }
@@ -503,6 +638,15 @@ function control(button, field, testId) {
         "Browse...",
       ),
     );
+    if (field.create) {
+      row.append(
+        h(
+          "button",
+          { type: "button", class: "secondary", "data-create": field.key, "data-testid": `${testId}-create` },
+          "Create...",
+        ),
+      );
+    }
     if (field.preview) {
       row.append(h("img", { class: "preview", alt: "", hidden: true, "data-preview": field.key }));
     }
@@ -583,7 +727,7 @@ function requestPreviews() {
     return;
   }
   const parts = iconParts(buttons[selected]);
-  vscode.postMessage({ type: "preview", key: "icon", path: parts.light });
+  vscode.postMessage({ type: "preview", scope, key: "icon", path: parts.light });
 }
 
 // ---- actions ----
@@ -666,7 +810,12 @@ $("form").addEventListener("click", (event) => {
   const pick = event.target.closest("[data-pick]");
   if (pick) {
     const field = FIELDS.find((candidate) => candidate.key === pick.dataset.pick);
-    vscode.postMessage({ type: "pickFile", field: field.key, kind: field.pick });
+    vscode.postMessage({ type: "pickFile", scope, field: field.key, kind: field.pick });
+  }
+
+  const create = event.target.closest("[data-create]");
+  if (create) {
+    vscode.postMessage({ type: "createModule", scope, field: create.dataset.create });
   }
 });
 
@@ -722,67 +871,205 @@ $("confirm-delete-yes").addEventListener("click", () => {
 });
 
 $("save").addEventListener("click", () => {
-  vscode.postMessage({ type: "save", buttons });
+  vscode.postMessage({ type: "save", scope, buttons });
 });
 
 function reloadFromDisk() {
   setDirty(false);
+  scopes[scope].notice = false;
   $("notice").hidden = true;
-  vscode.postMessage({ type: "ready" });
+  vscode.postMessage({ type: "reload", scope });
 }
+
+$("migrate").addEventListener("click", () => {
+  vscode.postMessage({ type: "migrate" });
+});
 
 $("revert").addEventListener("click", reloadFromDisk);
 $("notice-reload").addEventListener("click", reloadFromDisk);
 
 $("open-raw").addEventListener("click", () => {
-  vscode.postMessage({ type: "openRaw" });
+  vscode.postMessage({ type: "openRaw", scope });
+});
+
+// ---- scopes: tabs "Global config" / "Local config" ----
+
+const tabsRoot = $("scopes");
+
+// variables of the active scope -> its stored state, and back
+function stash() {
+  Object.assign(scopes[scope], { buttons, selected, dirty });
+}
+
+function restore() {
+  ({ buttons, selected, dirty } = scopes[scope]);
+}
+
+function renderScopeInfo() {
+  const info = $("scope-info");
+  const localExists = scopes.local.exists;
+  let text = "";
+
+  if (scope === "local") {
+    text =
+      "Local config of this project. While this file exists, this project uses only the buttons below, the global config is ignored here. Other projects are not affected. Delete the file to return to the global buttons.";
+  } else if (localExists) {
+    text = `Not used in this project: it has a local config (${scopes.local.file}), which replaces the global one here. Buttons below are used in every project without a local config.`;
+  }
+
+  info.textContent = text;
+  info.hidden = text === "";
+
+  // offered only when there is a project to migrate to and it has no local config yet
+  $("migrate").hidden = !(scope === "global" && localFile && !localExists);
+  $("tip-migrate").textContent = [
+    `Creates ${localFile}`,
+    "with a copy of all global buttons, and opens it in a second tab next to this one.",
+    "",
+    "From then on this project uses ONLY its local buttons: the global config is ignored here, so you can add, change and remove buttons for this project without touching other projects.",
+    "",
+    "The global config stays as it is and keeps working everywhere else. To undo: delete that file.",
+  ].join("\n");
+}
+
+// state of the active scope -> screen
+function refresh() {
+  const state = scopes[scope];
+  $("file").textContent = state.file;
+  $("notice").hidden = !state.notice;
+  showErrors(state.errors);
+  setDirty(dirty);
+  renderScopeInfo();
+  render();
+}
+
+function switchScope(next) {
+  if (next === scope) {
+    return;
+  }
+  stash();
+  scope = next;
+  restore();
+  tabsRoot.querySelector(`[data-scope-panel="${next}"]`).append($("editor-root"));
+  refresh();
+}
+
+function hasLocalTab() {
+  return Boolean(tabsRoot.querySelector('[data-scope="local"]'));
+}
+
+// vanilla-tabs watches the DOM: a button + a panel appended in one go become a working tab
+function addLocalTab() {
+  tabsRoot
+    .querySelector("[data-buttons]")
+    .append(h("span", { "data-scope": "local", "data-testid": "tab-local" }, "Local config (this project)"));
+  tabsRoot.querySelector("[data-tabs]").append(h("div", { "data-scope-panel": "local" }));
+}
+
+function removeLocalTab() {
+  if (scope === "local") {
+    activateTab("global");
+  }
+  tabsRoot.querySelector('[data-scope="local"]').remove();
+  tabsRoot.querySelector('[data-scope-panel="local"]').remove();
+}
+
+function activateTab(target) {
+  try {
+    vanillaTabs.activeByIndex(tabsRoot, target === "global" ? 0 : 1);
+    switchScope(target);
+  } catch (error) {
+    // tab not known to the library yet: nothing is switched, user can click the tab
+    console.warn(error);
+  }
+}
+
+document.addEventListener("vanilla-tabs:change", (event) => {
+  if (event.detail.parent === tabsRoot) {
+    switchScope(event.detail.index === 0 ? "global" : "local");
+  }
 });
 
 // ---- messages from the extension ----
 
+function applyLoad(state, message) {
+  state.exists = message.exists;
+  state.file = message.file;
+
+  if (!message.exists) {
+    Object.assign(state, newScopeState(), { file: message.file });
+    return;
+  }
+
+  if (message.external && state.dirty) {
+    state.notice = true;
+    return;
+  }
+
+  const previousId = state.selected >= 0 && state.buttons[state.selected] ? state.buttons[state.selected].id : undefined;
+  state.buttons = message.buttons;
+  const found = state.buttons.findIndex((button) => button.id === previousId);
+  if (found >= 0) {
+    state.selected = found;
+  } else {
+    state.selected = state.buttons.length > 0 ? 0 : -1;
+  }
+
+  state.notice = false;
+  state.errors = message.error ? [`yaml of the file is broken, Save will replace it: ${message.error}`] : [];
+  state.dirty = false;
+}
+
 window.addEventListener("message", (event) => {
   const message = event.data;
 
-  if (message.type === "load") {
-    if (message.external && dirty) {
-      $("notice-text").textContent =
-        "The file changed on disk while you have unsaved changes here. Save overwrites buttons in the file.";
-      $("notice").hidden = false;
-      return;
-    }
-
-    const previousId = selected >= 0 && buttons[selected] ? buttons[selected].id : undefined;
-    buttons = message.buttons;
-    const found = buttons.findIndex((button) => button.id === previousId);
-    if (found >= 0) {
-      selected = found;
-    } else {
-      selected = buttons.length > 0 ? 0 : -1;
-    }
-
-    $("file").textContent = message.file;
-    $("notice").hidden = true;
-    showErrors(message.error ? [`yaml of the file is broken, Save will replace it: ${message.error}`] : []);
-    setDirty(false);
-    render();
+  if (message.type === "env") {
+    localFile = message.localFile;
+    renderScopeInfo();
   } else if (message.type === "add") {
     addButton();
+  } else if (message.type === "load") {
+    stash();
+    applyLoad(scopes[message.scope], message);
+    restore();
+
+    if (message.scope === "local") {
+      if (message.exists && !hasLocalTab()) {
+        addLocalTab();
+      }
+      if (!message.exists && hasLocalTab()) {
+        removeLocalTab();
+      }
+    }
+
+    refresh();
+
+    if (message.activate && message.exists) {
+      // the tab might have been added a moment ago: let vanilla-tabs notice it first
+      requestAnimationFrame(() => activateTab(message.scope));
+    }
   } else if (message.type === "saved") {
-    showErrors(message.errors);
+    stash();
+    const state = scopes[message.scope];
+    state.errors = message.errors;
     if (message.errors.length === 0) {
-      setDirty(false);
+      state.dirty = false;
+    }
+    restore();
+    refresh();
+    if (message.scope === scope && message.errors.length === 0) {
       $("status").textContent = "saved";
     }
   } else if (message.type === "picked") {
     const field = FIELDS.find((candidate) => candidate.key === message.field);
-    if (field && selected >= 0) {
+    if (field && message.scope === scope && selected >= 0) {
       writeField(buttons[selected], field, message.path);
       setDirty(true);
       render();
     }
   } else if (message.type === "preview") {
     const image = document.querySelector(`[data-preview="${message.key}"]`);
-    if (image) {
+    if (image && message.scope === scope) {
       if (message.dataUri) {
         image.src = message.dataUri;
         image.hidden = false;
@@ -793,6 +1080,7 @@ window.addEventListener("message", (event) => {
   }
 });
 
-setDirty(false);
-render();
+scopes.global.exists = true;
+vanillaTabs.autoenable();
+refresh();
 vscode.postMessage({ type: "ready" });

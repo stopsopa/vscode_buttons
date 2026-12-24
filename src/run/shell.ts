@@ -14,12 +14,32 @@ export function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-export function bashArgs(button: Pick<Button, "script" | "command" | "args" | "id">): string[] {
-  if (button.script) {
-    return [button.script, ...button.args];
+// "~/x" as a whole value (argument, value of env variable): bash never sees it as a word to expand
+export function expandTildeValue(value: string, home: string): string {
+  if (value === "~") {
+    return home;
   }
+  return value.startsWith("~/") ? `${home}/${value.slice(2)}` : value;
+}
+
+// Inline command: bash expands ~/ by itself only when it is not quoted, and paths with spaces have
+// to be quoted. So "~/my dir/x.sh" would stay literal and fail with "No such file or directory".
+// A quote followed by ~/ is rewritten to the real home directory, the rest is left to bash.
+export function expandTildeInCommand(command: string, home: string): string {
+  return command.replace(/(["'])~\//g, (_whole, quote) => `${quote}${home}/`);
+}
+
+// home given: ~/ is expanded in the inline command (see above) and in arguments
+export function bashArgs(button: Pick<Button, "script" | "command" | "args" | "id">, home?: string): string[] {
+  const args = home ? button.args.map((arg) => expandTildeValue(arg, home)) : button.args;
+
+  if (button.script) {
+    return [button.script, ...args];
+  }
+
+  const command = button.command ?? "";
   // word after the command is ${0} of inline script, arguments start from ${1}
-  return ["-c", button.command ?? "", `vscode-buttons:${button.id}`, ...button.args];
+  return ["-c", home ? expandTildeInCommand(command, home) : command, `vscode-buttons:${button.id}`, ...args];
 }
 
 export function launcherScript(options: {

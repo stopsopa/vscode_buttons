@@ -31,7 +31,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In untrusted workspace the project config .vscode/buttons.yaml is ignored, only the global config is used."
+      "description": "In untrusted workspace the local config .vscode/vscode_buttons.yaml is ignored, only the global config is used."
     }
   },
   "scripts": {
@@ -87,7 +87,7 @@
       },
       {
         "command": "vscodeButtons.openProjectEditor",
-        "title": "Manage buttons (open editor, project config .vscode/buttons.yaml)",
+        "title": "Manage buttons (open editor, local config of this project)",
         "category": "VSCode Buttons"
       },
       {
@@ -125,7 +125,7 @@
         "vscodeButtons.projectConfig": {
           "type": "boolean",
           "default": true,
-          "description": "Merge <project>/.vscode/buttons.yaml on top of the global config (only in trusted workspaces)."
+          "description": "Use <project>/.vscode/vscode_buttons.yaml when it exists: the project then has only its local buttons and the global config is ignored there (only in trusted workspaces)."
         },
         "vscodeButtons.showManageButton": {
           "type": "boolean",
