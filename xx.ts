@@ -222,7 +222,15 @@ ls -la vscode-buttons.vsix
       command: `
 set -e
 ${findCode}
-"\${CODE}" --uninstall-extension stopsopa.vscode-buttons
+
+# "xx dev" only loads the extension into the dev host window, it installs nothing:
+# after it there is nothing to uninstall, and that is not an error
+if "\${CODE}" --list-extensions | grep -qix "stopsopa.vscode-buttons"; then
+  "\${CODE}" --uninstall-extension stopsopa.vscode-buttons
+else
+  echo "${YELLOW}stopsopa.vscode-buttons is not installed in this VS Code, nothing to do${RESET}"
+  echo "(installed only by: xx \\"vsix install\\". Dev host of \\"xx dev\\" goes away with its window)"
+fi
 `,
       description: `uninstall the extension from your VS Code`,
     },
