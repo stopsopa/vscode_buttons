@@ -3,6 +3,12 @@
 VS Code extension: your own buttons, each running any bash script (or inline command) from the **root directory of
 the project opened in the window**.
 
+| get it from | for | link |
+| --- | --- | --- |
+| VS Code Marketplace | VS Code | https://marketplace.visualstudio.com/items?itemName=stopsopa.vscode-buttons |
+| Open VSX | VSCodium, Cursor, Windsurf, Gitpod, Theia | https://open-vsx.org/extension/stopsopa/vscode-buttons |
+| GitHub release | `.vsix` file, any of the above | https://github.com/stopsopa/vscode_buttons/releases/latest |
+
 What it offers:
 
 - **buttons where you want them**: status bar (left / right, any order), own sidebar, sections inside of Explorer /
@@ -22,7 +28,10 @@ All options: [CONFIG.md](CONFIG.md).
 
 ## Install
 
-Newest build from the [release page](https://github.com/stopsopa/vscode_buttons/releases/latest), no node needed:
+From the editor: Extensions view (`Cmd+Shift+X`), search **VSCode Buttons** (`stopsopa.vscode-buttons`), `Install`.
+From a terminal: `code --install-extension stopsopa.vscode-buttons`.
+
+Without a registry, newest build from the [release page](https://github.com/stopsopa/vscode_buttons/releases/latest), no node needed:
 
 ```sh
 curl -fsSL -o vscode-buttons.vsix https://github.com/stopsopa/vscode_buttons/releases/latest/download/vscode-buttons.vsix

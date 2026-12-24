@@ -13,9 +13,20 @@ commits on main ──> release-please keeps PR "chore(main): release x.y.z" up 
                      tag vx.y.z + GitHub release with the notes
                                          │
                  job "build": vscode-buttons-x.y.z.vsix attached to the release
+                                         │
+              the same file published to Open VSX and to VS Code Marketplace
+                     (each only when its token is set as a secret)
 ```
 
-This is about the release page of GitHub only. Marketplace / Open VSX are separate and manual: [PUBLISH.md](PUBLISH.md).
+Where a release ends up:
+
+| place | link | needs |
+| --- | --- | --- |
+| GitHub release | https://github.com/stopsopa/vscode_buttons/releases/latest | nothing |
+| Open VSX | https://open-vsx.org/extension/stopsopa/vscode-buttons | secret `OVSX_PAT` |
+| VS Code Marketplace | https://marketplace.visualstudio.com/items?itemName=stopsopa.vscode-buttons | secret `VSCE_PAT` |
+
+Doing the same by hand, and what the registries expect from `package.json`: [PUBLISH.md](PUBLISH.md).
 
 ## Tools
 
@@ -26,7 +37,9 @@ This is about the release page of GitHub only. Marketplace / Open VSX are separa
 | `release-please-config.json` | root | what is released: one package, release type `node` |
 | `.release-please-manifest.json` | root | the last released version (`{ ".": "0.0.1" }`), release-please counts from it |
 | GitHub Actions, runner `ubuntu-latest` | `.github/workflows/release.yml`, job `build` | type check, tests, bundle (`esbuild.ts`), `vsce package` |
-| `gh release upload` | last step of job `build` | attaches the `.vsix` to the release |
+| `gh release upload` | job `build` | attaches the `.vsix` to the release |
+| [`ovsx`](https://github.com/eclipse/openvsx/tree/master/cli) (devDependency) | job `build`, step "publish to Open VSX" | `ovsx publish --packagePath <the .vsix> --skip-duplicate`, token from secret `OVSX_PAT` |
+| [`vsce`](https://github.com/microsoft/vscode-vsce) (devDependency) | job `build`, steps "package" and "publish to VS Code Marketplace" | `vsce publish --packagePath <the .vsix> --skip-duplicate`, token from secret `VSCE_PAT` |
 | `.github/workflows/ci.yml` | pushes to branches other than `main` | types + tests + bundle + package, releases nothing. Has no `pull_request` trigger, see "The release pull request must not start a workflow" |
 | `commits_manager.sh push` | `AGENTS.md`, section "Commit notes" | the AI agent working on the repository queues a Conventional Commit message after every finished change, the commit gets that message |
 
@@ -84,6 +97,18 @@ on `main` before merging the release pull request the footer `Release-As: 0.1.0`
    | --- | --- |
    | `vscode-buttons-x.y.z.vsix` | the version is visible after download |
    | `vscode-buttons.vsix` | stable name: `https://github.com/stopsopa/vscode_buttons/releases/latest/download/vscode-buttons.vsix` always gives the newest one (used by `README.md`, "Install") |
+
+7. **Registries.** Still job `build`, two independent steps publish that very file (`--packagePath`, nothing is
+   rebuilt): "publish to Open VSX" and "publish to VS Code Marketplace". Behaviour of each:
+
+   | situation | result |
+   | --- | --- |
+   | its secret is not set | skipped with a warning in the run, job stays green |
+   | the other registry failed | still runs |
+   | the version is already there (job re-run) | `--skip-duplicate`: nothing happens, green |
+   | wrong / expired token, namespace or publisher missing | step fails, job red. GitHub release and the other registry are not affected. Fix, then "Re-run failed jobs" |
+
+   The Marketplace verifies a new version for a few minutes before it is visible.
 
 A failing test or type error in step 5 leaves a release without files: fix it on `main` and re-run the job, or
 release the fix as the next patch version.
@@ -151,6 +176,42 @@ the moment.
 - The workflow itself asks for `contents: write` and `pull-requests: write`, the default `GITHUB_TOKEN` is enough:
   no secrets, no personal access token.
 - No certificates, nothing to sign: a `.vsix` is a zip archive, VS Code installs it as it is.
+
+## Tokens of the registries
+
+Optional, each registry is switched on by adding its secret: repository **Settings > Secrets and variables > Actions >
+New repository secret**, or `gh secret set <NAME>` (it asks for the value, nothing lands in shell history).
+Until then its step is skipped and only the GitHub release is made.
+
+### Open VSX: secret `OVSX_PAT`
+
+1. https://open-vsx.org -> log in with GitHub.
+2. Profile -> **Settings** -> sign the Eclipse Foundation **Publisher Agreement** (needs an Eclipse account
+   connected to the same GitHub account). Without it publishing is refused.
+3. Profile -> **Access Tokens** -> **Generate New Token** -> copy it.
+4. Once, create the namespace = `"publisher"` of `package.json`:
+
+   ```sh
+   npx ovsx create-namespace stopsopa -p <token>
+   ```
+
+5. `gh secret set OVSX_PAT`
+
+Page of this flow on their side: https://open-vsx.org/publish
+
+### VS Code Marketplace: secret `VSCE_PAT`
+
+1. https://marketplace.visualstudio.com/manage -> sign in with a Microsoft account -> **Create publisher** with ID
+   `stopsopa` (= `"publisher"` of `package.json`; taken by somebody else: change it in `package.json`, in `xx.ts`
+   and in the links of `README.md` / this file).
+2. https://dev.azure.com -> user settings -> **Personal access tokens** -> **New Token**:
+   Organization **All accessible organizations**, Scopes **Custom defined** -> Show all scopes -> **Marketplace: Manage**.
+3. `gh secret set VSCE_PAT`
+
+The token expires (1 year at most): the step then fails with 401, generate a new one and set the secret again.
+
+Missing in `package.json` for a good looking Marketplace page: `"icon"` (PNG, at least 128x128, svg is refused).
+Publishing works without it. Details: [PUBLISH.md](PUBLISH.md).
 
 ## The release pull request must not start a workflow
 

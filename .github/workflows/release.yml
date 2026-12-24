@@ -4,6 +4,7 @@
 #      package.json + package-lock.json and CHANGELOG.md
 #   2. merging that pull request: release-please creates the tag and the GitHub release
 #   3. only then job "build" runs: type check, tests, bundle, vsce package, and attaches the .vsix to that release
+#   4. the same .vsix is published to Open VSX and to VS Code Marketplace (each only when its secret is set)
 # Nothing is released until the pull request is merged - that is the moment of decision.
 # Whole flow described in RELEASE.md.
 name: release
@@ -100,6 +101,7 @@ jobs:
       #   vscode-buttons-x.y.z.vsix  the version is visible in Downloads
       #   vscode-buttons.vsix        stable name, so releases/latest/download/vscode-buttons.vsix always works
       - name: package the extension
+        id: package
         env:
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
@@ -113,3 +115,35 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ needs.release-please.outputs.version }}
         run: gh release upload "${TAG}" "vscode-buttons-${VERSION}.vsix" vscode-buttons.vsix --clobber
+
+      # The two registries get exactly the file attached to the release above, nothing is rebuilt.
+      # Each step needs its token as a secret of the repository (RELEASE.md, "Tokens of the registries").
+      # Missing secret: the step is skipped with a warning and the release is still fine - GitHub release
+      # works from the first day, registries can be switched on later.
+      # Both run also when the other one failed, --skip-duplicate makes a re-run of the job harmless.
+
+      # https://open-vsx.org/extension/stopsopa/vscode-buttons  (VSCodium, Cursor, Windsurf, Gitpod, Theia)
+      - name: publish to Open VSX
+        if: ${{ !cancelled() && steps.package.conclusion == 'success' }}
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          if [ -z "${OVSX_PAT}" ]; then
+            echo "::warning title=Open VSX skipped::secret OVSX_PAT is not set, see RELEASE.md 'Tokens of the registries'"
+            exit 0
+          fi
+          node_modules/.bin/ovsx publish --packagePath "vscode-buttons-${VERSION}.vsix" --skip-duplicate
+
+      # https://marketplace.visualstudio.com/items?itemName=stopsopa.vscode-buttons  (VS Code)
+      - name: publish to VS Code Marketplace
+        if: ${{ !cancelled() && steps.package.conclusion == 'success' }}
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          if [ -z "${VSCE_PAT}" ]; then
+            echo "::warning title=VS Code Marketplace skipped::secret VSCE_PAT is not set, see RELEASE.md 'Tokens of the registries'"
+            exit 0
+          fi
+          node_modules/.bin/vsce publish --packagePath "vscode-buttons-${VERSION}.vsix" --skip-duplicate

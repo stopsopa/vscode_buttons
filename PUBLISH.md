@@ -1,5 +1,9 @@
 # Publishing
 
+**Normally nothing here is done by hand**: merging the release pull request publishes to GitHub release, Open VSX and
+VS Code Marketplace, see [RELEASE.md](RELEASE.md). This file is the manual way and the background (accounts, tokens,
+what the registries expect).
+
 How to get the extension to other people. Three ways, from the least to the most ceremony. Nothing here is
 done automatically: `xx publish` is the only command which sends anything out, and it asks before running.
 
