@@ -1,0 +1,48 @@
+{
+  // "watch" is the preLaunchTask of F5 (launch.json). The problem matcher waits for the lines
+  // "[watch] build started" / "[watch] build finished" printed by esbuild.ts to know when the build is ready.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "watch",
+      "type": "shell",
+      "command": "node",
+      "args": ["esbuild.ts", "--watch"],
+      "options": {
+        "env": {
+          "NODE_OPTIONS": ""
+        }
+      },
+      "isBackground": true,
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "never"
+      },
+      "problemMatcher": {
+        "owner": "esbuild",
+        "severity": "error",
+        "fileLocation": "relative",
+        "pattern": [
+          {
+            "regexp": "^✘ \\[ERROR\\] (.*)$",
+            "message": 1
+          },
+          {
+            "regexp": "^\\s+(.*):(\\d+):(\\d+):$",
+            "file": 1,
+            "line": 2,
+            "column": 3
+          }
+        ],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^\\[watch\\] build started",
+          "endsPattern": "^\\[watch\\] build finished"
+        }
+      }
+    }
+  ]
+}

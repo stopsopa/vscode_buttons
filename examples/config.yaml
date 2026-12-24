@@ -1,0 +1,82 @@
+# Buttons of the "VSCode Buttons" extension.
+#
+# Location: ~/.vscode_buttons/config.yaml (setting vscodeButtons.configPath changes it).
+# Saved file is reloaded immediately, no restart needed. Problems are reported in Output -> "VSCode Buttons".
+# The same can be edited with a form: command "VSCode Buttons: Open editor (global config)".
+#
+# Every script runs with /bin/bash from the root directory of the project opened in the given window.
+# Full reference of all fields: README.md of the extension.
+
+version: 1
+
+# applied to every button below, a button can override any of it
+defaults:
+  run: terminal
+
+buttons:
+  # status bar, left side. Proves where scripts are executed
+  - id: example-pwd
+    label: Where am I
+    tooltip: Prints the directory the script runs in (**root of the project**)
+    codicon: folder-opened
+    text: pwd
+    command: |
+      echo "cwd       : ${PWD}"
+      echo "workspace : ${VSCODE_BUTTONS_WORKSPACE}"
+      echo "file      : ${VSCODE_BUTTONS_RELATIVE_FILE}:${VSCODE_BUTTONS_LINE}"
+    type: statusbar
+    position:
+      align: left
+      priority: 100
+
+  # status bar, right side, hidden process: output only in Output -> "VSCode Buttons"
+  - id: example-background
+    label: Background job
+    tooltip: Runs hidden, spinner while running, notification when it fails
+    codicon: rocket
+    text: bg
+    command: sleep 2 && echo "done in ${PWD}"
+    run: background
+    type: statusbar
+    color: charts.green
+    position:
+      align: right
+      priority: 100
+
+  # svg icon (light / dark variant), shown in three places at once
+  - id: example-git-status
+    label: git status
+    tooltip: Short git status of the project
+    icon:
+      light: icons/example-light.svg
+      dark: icons/example-dark.svg
+    command: git status --short --branch
+    type: [sidebar, explorer, panel]
+    terminal:
+      name: buttons
+      clear: true
+    position:
+      order: 10
+      group: Git
+
+  # the same group, asks before running, as a VS Code task
+  - id: example-git-log
+    label: git log (last 10)
+    codicon: history
+    command: git --no-pager log --oneline -n "${1}"
+    args: [10]
+    run: task
+    confirm: true
+    type: [sidebar, editorTitle]
+    position:
+      order: 20
+      group: Git
+
+  # rendered only in projects which have package.json in the root
+  - id: example-npm-scripts
+    label: npm scripts
+    codicon: package
+    command: npm run
+    type: [sidebar, palette]
+    when:
+      exists: package.json

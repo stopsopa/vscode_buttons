@@ -1,0 +1,241 @@
+// github edit  : https://github.com/stopsopa/xx/edit/main/templates/xx.ts
+
+// in order to run any xx command with custom export env var:
+// (shopt -s expand_aliases; export ENVFILE=.env.ci; xx "docker up")
+
+// 🚀 -
+// ✅ -
+// ⚙️  -
+// 🗑️  -
+// 🛑 -
+// to call other xx commands from inside any xx command use:
+//    shopt -s expand_aliases && source ~/.bashrc
+// after that just do:
+//   xx <command_name>
+const S = "\\";
+const GRAY = "\x1b[38;5;244m",
+  BLACK = "\x1b[30m",
+  RED = "\x1b[31m",
+  GREEN = "\x1b[32m",
+  YELLOW = "\x1b[33m",
+  BLUE = "\x1b[34m",
+  MAGENTA = "\x1b[35m",
+  CYAN = "\x1b[36m",
+  WHITE = "\x1b[37m",
+  BOLD = "\x1b[1m",
+  REVERSE = "\x1b[7m",
+  RESET = "\x1b[0m";
+
+const enter = `printf '\n${GREEN}Press Enter to continue (any other key exits)...${RESET}\n';old=$(stty -g);stty -icanon -echo
+IFS= read -r -n1 k 2>/dev/null||IFS= read -r k;stty "$old"
+[ -n "$k" ]&&exit 0;`;
+
+const esc = `printf '\n${GREEN}Press any key to continue (Esc to exit)...${RESET}\n';old=$(stty -g);stty -icanon -echo
+IFS= read -r -n1 k 2>/dev/null||IFS= read -r k;stty "$old"
+[ "$k" = "$(printf '\\033')" ]&&exit 0;`;
+
+type Command = {
+  // required. Shell script, written to xx_generated.sh and executed with /bin/bash
+  command: string;
+  // default: name of the command. Shown under the menu for the selected row
+  description?: string;
+  // default: false = run straight away
+  // true = ask "Run command?" first (XX_CONFIRM=false skips the question)
+  confirm?: boolean;
+  // default: false = executed with /bin/bash as a separate process
+  // true = sourced in the current shell (cd, export, source venv/bin/activate stay after it ends)
+  source?: boolean;
+  // default: 0. Lower goes first: negative = top, positive = bottom
+  // commands with the same order stay in the order of this file
+  order?: number;
+};
+
+type Commands = Record<string, Command>;
+
+type Ctx = {
+  // arguments given after the name of the command: xx <name> [args]
+  args: string[];
+  // directory xx was called in. The script of the command is executed there,
+  // also when this file lives somewhere else (xx --config <path>, XX_CONFIG)
+  cwd: string;
+  // absolute path of this file
+  configPath: string;
+  // absolute path of the directory of this file, to reach files living next to it:
+  //   command: `/bin/bash "${ctx.configDir}/xx/tool.sh" "\${@}"`
+  configDir: string;
+};
+
+// Finds VS Code cli: "code" from PATH, else the binary inside of the macOS application bundle.
+// Result in bash variable CODE.
+const findCode = `
+CODE="code"
+if ! command -v code > /dev/null 2>&1; then
+  CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+fi
+if ! command -v "\${CODE}" > /dev/null 2>&1; then
+  echo "${RED}VS Code cli not found. In VS Code run: Shell Command: Install 'code' command in PATH${RESET}"
+  exit 1
+fi
+`;
+
+export default (setup: Commands, ctx: Ctx): Commands => {
+  return {
+    help: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+
+cat <<EEE
+
+  🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
+
+  VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
+
+  buttons config (global)  : ~/.vscode_buttons/config.yaml
+  buttons config (project) : <project>/.vscode/buttons.yaml
+  example config           : examples/config.yaml
+  docs                     : README.md, PLAN.md
+
+-- DEV NOTES --
+
+  first time        : xx install
+  try the extension : xx dev      (or open this repository in VS Code and press F5)
+  install for real  : xx "vsix install"   then "Developer: Reload Window" in VS Code
+  before commit     : xx typecheck && xx test
+
+EEE
+`,
+      description: "What is this project, where things are",
+    },
+    [`install`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npm install
+`,
+      description: `install dependencies  [npm install]`,
+    },
+    [`build`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --production
+`,
+      description: `production bundle to dist/  [node esbuild.ts --production]`,
+    },
+    [`watch`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --watch
+`,
+      description: `rebuild dist/ on every change (after it: "Developer: Reload Window" in the dev host)`,
+    },
+    [`typecheck`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npx tsc --noEmit
+`,
+      description: `check types, emits nothing  [tsc --noEmit]`,
+    },
+    [`test`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node --test "src/**/*.test.ts" "\${@}"
+`,
+      description: `unit tests (node:test), extra arguments go to node --test`,
+    },
+    [`format`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npx prettier --write .
+`,
+      description: `format all files with prettier`,
+    },
+    [`dev`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+${findCode}
+node esbuild.ts
+
+# first argument: directory to open in the dev host, default: this repository
+"\${CODE}" --extensionDevelopmentPath="\${PWD}" "\${1:-\${PWD}}"
+`,
+      description: `build + open Extension Development Host window. Argument: project directory to open in it`,
+    },
+    [`package`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --production
+npx vsce package --no-dependencies --out vscode-buttons.vsix
+ls -la vscode-buttons.vsix
+`,
+      description: `build + create vscode-buttons.vsix  [vsce package]`,
+    },
+    [`vsix install`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+${findCode}
+node esbuild.ts --production
+npx vsce package --no-dependencies --out vscode-buttons.vsix
+"\${CODE}" --install-extension vscode-buttons.vsix --force
+
+echo ""
+echo "${GREEN}installed, now in VS Code run: Developer: Reload Window${RESET}"
+`,
+      description: `package + install the extension to your VS Code`,
+    },
+    [`vsix uninstall`]: {
+      command: `
+set -e
+${findCode}
+"\${CODE}" --uninstall-extension stopsopa.vscode-buttons
+`,
+      description: `uninstall the extension from your VS Code`,
+      confirm: true,
+    },
+    [`config example`]: {
+      command: `
+set -e
+TARGET="\${HOME}/.vscode_buttons"
+
+if [ -f "\${TARGET}/config.yaml" ]; then
+  echo "${YELLOW}\${TARGET}/config.yaml already exists, not touched${RESET}"
+  exit 0
+fi
+
+mkdir -p "\${TARGET}/icons"
+cp examples/config.yaml "\${TARGET}/config.yaml"
+cp examples/icons/*.svg "\${TARGET}/icons/"
+
+echo "${GREEN}created \${TARGET}/config.yaml${RESET}"
+`,
+      description: `copy examples/config.yaml to ~/.vscode_buttons/config.yaml (only when it doesn't exist)`,
+    },
+    [`config open`]: {
+      command: `
+set -e
+${findCode}
+"\${CODE}" "\${HOME}/.vscode_buttons/config.yaml"
+`,
+      description: `open ~/.vscode_buttons/config.yaml in VS Code`,
+    },
+    [`publish`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --production
+npx vsce publish --no-dependencies
+`,
+      description: `publish to VS Code Marketplace (needs vsce login stopsopa)`,
+      confirm: true,
+    },
+    ...setup,
+  };
+};

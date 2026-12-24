@@ -1,0 +1,7 @@
+node_modules
+dist
+__linked
+*.vsix
+package-lock.json
+src/editor/webview/vendor
+src/editor/webview/popover.css

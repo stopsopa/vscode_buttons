@@ -1,0 +1,235 @@
+{
+  "name": "vscode-buttons",
+  "displayName": "VSCode Buttons",
+  "description": "Arbitrary buttons (status bar, sidebar, explorer, panel...) calling any bash script from the root of the opened project. Configured in ~/.vscode_buttons/config.yaml, with builtin editor.",
+  "version": "0.0.1",
+  "publisher": "stopsopa",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/stopsopa/vscode_buttons.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=24"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "buttons",
+    "status bar",
+    "scripts",
+    "bash",
+    "shortcuts"
+  ],
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In untrusted workspace the project config .vscode/buttons.yaml is ignored, only the global config is used."
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.ts --production",
+    "watch": "node esbuild.ts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "format": "prettier --write .",
+    "package": "node esbuild.ts --production && vsce package --no-dependencies --out vscode-buttons.vsix",
+    "vscode:prepublish": "node esbuild.ts --production"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.25.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.8.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "vscodeButtons.run",
+        "title": "Run button...",
+        "category": "VSCode Buttons",
+        "icon": "$(play)"
+      },
+      {
+        "command": "vscodeButtons.runEditorTitle",
+        "title": "Run button (editor title)...",
+        "category": "VSCode Buttons",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "vscodeButtons.runById",
+        "title": "Run button by id",
+        "category": "VSCode Buttons"
+      },
+      {
+        "command": "vscodeButtons.openEditor",
+        "title": "Open editor (global config)",
+        "category": "VSCode Buttons",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "vscodeButtons.openProjectEditor",
+        "title": "Open editor (project config .vscode/buttons.yaml)",
+        "category": "VSCode Buttons"
+      },
+      {
+        "command": "vscodeButtons.openConfigFile",
+        "title": "Open config file (yaml)",
+        "category": "VSCode Buttons",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "vscodeButtons.reload",
+        "title": "Reload config",
+        "category": "VSCode Buttons",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vscodeButtons.createExampleConfig",
+        "title": "Create example config",
+        "category": "VSCode Buttons"
+      },
+      {
+        "command": "vscodeButtons.showOutput",
+        "title": "Show output",
+        "category": "VSCode Buttons"
+      }
+    ],
+    "configuration": {
+      "title": "VSCode Buttons",
+      "properties": {
+        "vscodeButtons.configPath": {
+          "type": "string",
+          "default": "~/.vscode_buttons/config.yaml",
+          "scope": "machine",
+          "description": "Location of the global config with buttons. ~/ means home directory."
+        },
+        "vscodeButtons.projectConfig": {
+          "type": "boolean",
+          "default": true,
+          "description": "Merge <project>/.vscode/buttons.yaml on top of the global config (only in trusted workspaces)."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "vscodeButtons",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "id of the button"
+          }
+        }
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vscodeButtons",
+          "title": "Buttons",
+          "icon": "media/icon.svg"
+        }
+      ],
+      "panel": [
+        {
+          "id": "vscodeButtonsPanel",
+          "title": "Buttons",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "vscodeButtons": [
+        {
+          "id": "vscodeButtons.sidebar",
+          "name": "Buttons"
+        }
+      ],
+      "vscodeButtonsPanel": [
+        {
+          "id": "vscodeButtons.panel",
+          "name": "Buttons",
+          "when": "vscodeButtons.has.panel"
+        }
+      ],
+      "explorer": [
+        {
+          "id": "vscodeButtons.explorer",
+          "name": "Buttons",
+          "when": "vscodeButtons.has.explorer"
+        }
+      ],
+      "scm": [
+        {
+          "id": "vscodeButtons.scm",
+          "name": "Buttons",
+          "when": "vscodeButtons.has.scm"
+        }
+      ],
+      "debug": [
+        {
+          "id": "vscodeButtons.debug",
+          "name": "Buttons",
+          "when": "vscodeButtons.has.debug"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "vscodeButtons.sidebar",
+        "contents": "No buttons with type \"sidebar\" yet.\n[Open editor](command:vscodeButtons.openEditor)\n[Create example config](command:vscodeButtons.createExampleConfig)\n[Open config file](command:vscodeButtons.openConfigFile)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "vscodeButtons.runById",
+          "when": "false"
+        },
+        {
+          "command": "vscodeButtons.runEditorTitle",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "vscodeButtons.runEditorTitle",
+          "group": "navigation",
+          "when": "vscodeButtons.has.editorTitle"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "vscodeButtons.openEditor",
+          "group": "navigation@1",
+          "when": "view =~ /^vscodeButtons\\./"
+        },
+        {
+          "command": "vscodeButtons.openConfigFile",
+          "group": "navigation@2",
+          "when": "view =~ /^vscodeButtons\\./"
+        },
+        {
+          "command": "vscodeButtons.reload",
+          "group": "navigation@3",
+          "when": "view =~ /^vscodeButtons\\./"
+        }
+      ]
+    }
+  }
+}
