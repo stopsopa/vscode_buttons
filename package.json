@@ -2,7 +2,7 @@
   "name": "vscode-buttons",
   "displayName": "VSCode Buttons",
   "description": "Arbitrary buttons (status bar, sidebar, explorer, panel...) calling any bash script from the root of the opened project. Configured in ~/.vscode_buttons/config.yaml, with builtin editor.",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "publisher": "stopsopa",
   "license": "MIT",
   "repository": {
