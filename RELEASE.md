@@ -72,7 +72,7 @@ on `main` before merging the release pull request the footer `Release-As: 0.1.0`
 1. **Push to `main`.** Workflow `release` starts, job `release-please` runs.
 2. **Release pull request.** release-please takes all commits on `main` after the last release tag, and opens (or
    updates - there is always at most one) the pull request **"chore(main): release x.y.z"** from the branch
-   `release-please--branches--main`. The pull request contains exactly one commit which changes:
+   `release-please--branches--main--components--vscode-buttons`. The pull request contains exactly one commit which changes:
 
    | file | change |
    | --- | --- |
