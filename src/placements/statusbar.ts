@@ -15,6 +15,7 @@ import { buttonTooltip } from "./icons.ts";
 export class StatusBar {
   private items = new Map<string, { item: vscode.StatusBarItem; text: string }>();
   private errorItem: vscode.StatusBarItem | undefined;
+  private manageItem: vscode.StatusBarItem | undefined;
 
   update(buttons: Button[]) {
     this.disposeItems();
@@ -62,6 +63,26 @@ export class StatusBar {
     }
   }
 
+  // always visible entry point to the list of buttons and their editor (setting vscodeButtons.showManageButton)
+  setManage(visible: boolean) {
+    if (visible) {
+      if (!this.manageItem) {
+        this.manageItem = vscode.window.createStatusBarItem(
+          "vscodeButtons.manage",
+          vscode.StatusBarAlignment.Right,
+          -999,
+        );
+        this.manageItem.name = "VSCode Buttons: manage";
+        this.manageItem.text = "$(gear) Buttons";
+        this.manageItem.tooltip = "VSCode Buttons: add, edit, delete buttons";
+        this.manageItem.command = "vscodeButtons.openEditor";
+      }
+      this.manageItem.show();
+    } else {
+      this.manageItem?.hide();
+    }
+  }
+
   setErrors(count: number) {
     if (count > 0) {
       if (!this.errorItem) {
@@ -85,6 +106,7 @@ export class StatusBar {
   dispose() {
     this.disposeItems();
     this.errorItem?.dispose();
+    this.manageItem?.dispose();
   }
 
   private disposeItems() {

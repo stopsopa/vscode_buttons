@@ -11,7 +11,8 @@ import * as vscode from "vscode";
 import type { Button, ButtonType } from "../config/types.ts";
 import { buttonIcon } from "./icons.ts";
 
-type Item = vscode.QuickPickItem & { button: Button };
+// "manage" items at the bottom of the full list: the list is also the entry point to the editor
+type Item = vscode.QuickPickItem & { button?: Button; manage?: string };
 
 export async function pickButton(buttons: Button[], onlyType?: ButtonType): Promise<Button | undefined> {
   const list = onlyType ? buttons.filter((button) => button.types.includes(onlyType)) : buttons;
@@ -37,11 +38,25 @@ export async function pickButton(buttons: Button[], onlyType?: ButtonType): Prom
     button,
   }));
 
+  if (!onlyType) {
+    items.push(
+      { label: "", kind: vscode.QuickPickItemKind.Separator },
+      { label: "$(add) Add button...", manage: "vscodeButtons.addButton", alwaysShow: true },
+      { label: "$(gear) Manage buttons (editor)...", manage: "vscodeButtons.openEditor", alwaysShow: true },
+      { label: "$(go-to-file) Open config file (yaml)", manage: "vscodeButtons.openConfigFile", alwaysShow: true },
+    );
+  }
+
   const picked = await vscode.window.showQuickPick(items, {
     placeHolder: "Which button to run?",
     matchOnDescription: true,
     matchOnDetail: true,
   });
+
+  if (picked?.manage) {
+    await vscode.commands.executeCommand(picked.manage);
+    return undefined;
+  }
 
   return picked?.button;
 }

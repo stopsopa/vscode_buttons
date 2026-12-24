@@ -75,7 +75,7 @@ overwritten.
 
 ### 6. Test the builtin editor
 
-`Cmd+Shift+P` -> `VSCode Buttons: Open editor (global config)` (or the gear icon in the header of any "Buttons" view).
+`Cmd+Shift+P` -> `VSCode Buttons: Manage buttons (open editor, global config)` (or the gear icon in the header of any "Buttons" view).
 
 1. press `Add`: new button appears in the list, form on the right
 2. change `text`, check more boxes in `type (where)`, press `Save`
@@ -199,7 +199,14 @@ file is used, when there is none you are asked. No folder opened at all: home di
 
 ## Builtin editor
 
-`VSCode Buttons: Open editor (global config)`: list of buttons on the left (add, duplicate, move up / down, delete with
+Ways to open it (form to add / edit / delete buttons in `~/.vscode_buttons/config.yaml`):
+
+- click **⚙ Buttons** on the right of the status bar (always there, setting `vscodeButtons.showManageButton` hides it)
+- `+` (new button) or gear icon in the header of any "Buttons" view
+- `Cmd+Shift+P` -> `VSCode Buttons: Manage buttons (open editor, global config)` or `VSCode Buttons: Add button...`
+- bottom of the list of `VSCode Buttons: Run button...`
+
+What it has: list of buttons on the left (add, duplicate, move up / down, delete with
 confirmation), form on the right with every field from the reference above. Fields which make no sense for the chosen
 `type` / `run` are hidden. `?` next to a field explains it. `Browse...` picks a script or svg with a file dialog, svg
 is previewed.
@@ -212,8 +219,8 @@ comments and the order of keys of existing buttons are kept.
 | command                                            | what                                      |
 | -------------------------------------------------- | ----------------------------------------- |
 | `VSCode Buttons: Run button...`                    | pick any button from a list               |
-| `VSCode Buttons: Open editor (global config)`      | form for `~/.vscode_buttons/config.yaml`  |
-| `VSCode Buttons: Open editor (project config ...)` | form for `<project>/.vscode/buttons.yaml` |
+| `VSCode Buttons: Manage buttons (open editor, global config)`      | form for `~/.vscode_buttons/config.yaml`  |
+| `VSCode Buttons: Manage buttons (open editor, project config ...)` | form for `<project>/.vscode/buttons.yaml` |
 | `VSCode Buttons: Open config file (yaml)`          | the global yaml in text editor            |
 | `VSCode Buttons: Reload config`                    | force reload (normally automatic)         |
 | `VSCode Buttons: Create example config`            | copy the example when no config exists    |

@@ -610,7 +610,7 @@ $("buttons").addEventListener("click", (event) => {
   }
 });
 
-$("add").addEventListener("click", () => {
+function addButton() {
   buttons.push({
     id: uniqueId("button"),
     label: "New button",
@@ -622,7 +622,10 @@ $("add").addEventListener("click", () => {
   selected = buttons.length - 1;
   setDirty(true);
   render();
-});
+  document.querySelector('[data-field="id"]')?.focus();
+}
+
+$("add").addEventListener("click", addButton);
 
 $("duplicate").addEventListener("click", () => {
   if (selected < 0) {
@@ -694,6 +697,8 @@ window.addEventListener("message", (event) => {
     showErrors(message.error ? [`yaml of the file is broken, Save will replace it: ${message.error}`] : []);
     setDirty(false);
     render();
+  } else if (message.type === "add") {
+    addButton();
   } else if (message.type === "saved") {
     showErrors(message.errors);
     if (message.errors.length === 0) {

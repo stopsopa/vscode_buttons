@@ -75,13 +75,19 @@
       },
       {
         "command": "vscodeButtons.openEditor",
-        "title": "Open editor (global config)",
+        "title": "Manage buttons (open editor, global config)",
         "category": "VSCode Buttons",
         "icon": "$(gear)"
       },
       {
+        "command": "vscodeButtons.addButton",
+        "title": "Add button...",
+        "category": "VSCode Buttons",
+        "icon": "$(add)"
+      },
+      {
         "command": "vscodeButtons.openProjectEditor",
-        "title": "Open editor (project config .vscode/buttons.yaml)",
+        "title": "Manage buttons (open editor, project config .vscode/buttons.yaml)",
         "category": "VSCode Buttons"
       },
       {
@@ -120,6 +126,11 @@
           "type": "boolean",
           "default": true,
           "description": "Merge <project>/.vscode/buttons.yaml on top of the global config (only in trusted workspaces)."
+        },
+        "vscodeButtons.showManageButton": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show \"Buttons\" item with a gear on the right of the status bar, it opens the editor of buttons."
         }
       }
     },
@@ -192,7 +203,7 @@
     "viewsWelcome": [
       {
         "view": "vscodeButtons.sidebar",
-        "contents": "No buttons with type \"sidebar\" yet.\n[Open editor](command:vscodeButtons.openEditor)\n[Create example config](command:vscodeButtons.createExampleConfig)\n[Open config file](command:vscodeButtons.openConfigFile)"
+        "contents": "No buttons with type \"sidebar\" yet.\n[Add button](command:vscodeButtons.addButton)\n[Manage buttons](command:vscodeButtons.openEditor)\n[Create example config](command:vscodeButtons.createExampleConfig)\n[Open config file](command:vscodeButtons.openConfigFile)"
       }
     ],
     "menus": {
@@ -214,6 +225,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "vscodeButtons.addButton",
+          "group": "navigation@0",
+          "when": "view =~ /^vscodeButtons\\./"
+        },
         {
           "command": "vscodeButtons.openEditor",
           "group": "navigation@1",

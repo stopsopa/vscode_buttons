@@ -57,7 +57,12 @@ overwritten (then just add buttons to yours).
 
 ## 6. Builtin editor
 
-`Cmd+Shift+P` -> `VSCode Buttons: Open editor (global config)`.
+Ways to open it (form to add / edit / delete buttons in `~/.vscode_buttons/config.yaml`):
+
+- click **⚙ Buttons** on the right of the status bar (always there, setting `vscodeButtons.showManageButton` hides it)
+- `+` (new button) or gear icon in the header of any "Buttons" view
+- `Cmd+Shift+P` -> `VSCode Buttons: Manage buttons (open editor, global config)` or `VSCode Buttons: Add button...`
+- bottom of the list of `VSCode Buttons: Run button...`
 
 1. `Add` -> change `text` -> check more boxes in `type (where)` -> `Save`
 2. the new button appears at once in the chosen places

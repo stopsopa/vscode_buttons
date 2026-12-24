@@ -15,6 +15,7 @@
  *
  * Messages, extension -> webview:
  *   load { file, buttons, error, external }   external: file changed on disk, not by this editor
+ *   add                                       append a new button and select it (command "Add button...")
  *   saved { errors }
  *   picked { field, path }
  *   preview { key, dataUri }
@@ -45,13 +46,26 @@ export class EditorPanel {
   private readonly extensionUri: vscode.Uri;
   // content written by the last Save, to tell own write from an external change of the file
   private lastWritten: string | undefined;
+  // webview reported "ready": messages sent before that moment would be lost
+  private ready = false;
+  private pendingAdd = false;
 
-  static open(extensionUri: vscode.Uri, file: string) {
-    const existing = EditorPanel.panels.get(file);
-    if (existing) {
-      existing.panel.reveal();
+  // add: open with a new button already appended to the list, ready to be filled and saved
+  static open(extensionUri: vscode.Uri, file: string, add = false) {
+    let panel = EditorPanel.panels.get(file);
+    if (panel) {
+      panel.panel.reveal();
     } else {
-      EditorPanel.panels.set(file, new EditorPanel(extensionUri, file));
+      panel = new EditorPanel(extensionUri, file);
+      EditorPanel.panels.set(file, panel);
+    }
+
+    if (add) {
+      if (panel.ready) {
+        panel.panel.webview.postMessage({ type: "add" });
+      } else {
+        panel.pendingAdd = true;
+      }
     }
   }
 
@@ -113,6 +127,11 @@ export class EditorPanel {
   private async onMessage(message: FromWebview) {
     if (message.type === "ready") {
       this.sendLoad(false);
+      this.ready = true;
+      if (this.pendingAdd) {
+        this.pendingAdd = false;
+        this.panel.webview.postMessage({ type: "add" });
+      }
     } else if (message.type === "save") {
       this.save(message.buttons);
     } else if (message.type === "pickFile") {

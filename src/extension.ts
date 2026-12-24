@@ -8,7 +8,7 @@
  *
  * What happens in activate():
  *   1. create the pieces: Output channel, Runner, StatusBar, one ButtonsTree per tree view
- *   2. register commands (run, runById, open editor, open yaml, reload, create example config)
+ *   2. register commands (run, runById, open editor, add button, open yaml, reload, create example config)
  *   3. reload(): read global + project configs, filter by "when", hand buttons to all placements
  *   4. watch the config files, settings and workspace folders: any change -> reload()
  */
@@ -34,6 +34,7 @@ function settings() {
   return {
     globalFile: globalConfigPath(config.get<string>("configPath"), os.homedir()),
     projectConfig: config.get<boolean>("projectConfig", true),
+    showManageButton: config.get<boolean>("showManageButton", true),
   };
 }
 
@@ -115,6 +116,7 @@ export function activate(context: vscode.ExtensionContext) {
     const hasEditorTitle = buttons.some((button) => button.types.includes("editorTitle"));
     vscode.commands.executeCommand("setContext", "vscodeButtons.has.editorTitle", hasEditorTitle);
 
+    statusBar.setManage(settings().showManageButton);
     statusBar.setErrors(errors.length);
     if (errors.length > 0) {
       output.appendLine(`\n${new Date().toISOString()} config problems:`);
@@ -231,6 +233,9 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("vscodeButtons.runById", runById),
     vscode.commands.registerCommand("vscodeButtons.openEditor", () =>
       EditorPanel.open(context.extensionUri, settings().globalFile),
+    ),
+    vscode.commands.registerCommand("vscodeButtons.addButton", () =>
+      EditorPanel.open(context.extensionUri, settings().globalFile, true),
     ),
     vscode.commands.registerCommand("vscodeButtons.openProjectEditor", openProjectEditor),
     vscode.commands.registerCommand("vscodeButtons.openConfigFile", openConfigFile),
