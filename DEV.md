@@ -2,15 +2,17 @@
 
 Shortest path from fresh checkout to clicking a button. Details and config reference: [README.md](README.md).
 
-## 1. Build
+Commands in the `xx` menu are ordered from the fastest way to see it working (top) to rarely used (bottom).
+
+## 1. Node
 
 ```sh
 nvm use            # node 24.12.0 from .nvmrc
-xx install
-xx build
 ```
 
 ## 2. Start VS Code with the extension loaded
+
+One command: installs dependencies when missing, builds, opens the dev host.
 
 ```sh
 xx dev                        # dev host opens this repository

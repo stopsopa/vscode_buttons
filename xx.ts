@@ -98,125 +98,27 @@ echo "${GRAY}VS Code cli: \${CODE}${RESET}"
 
 export default (setup: Commands, ctx: Ctx): Commands => {
   return {
-    help: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-
-cat <<EEE
-
-  🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
-
-  VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
-
-  buttons config (global)  : ~/.vscode_buttons/config.yaml
-  buttons config (project) : <project>/.vscode/buttons.yaml
-  example config           : examples/config.yaml
-  docs                     : README.md, PLAN.md
-
--- DEV NOTES --
-
-  first time        : xx install
-  try the extension : xx dev      (or open this repository in VS Code and press F5)
-  install for real  : xx "vsix install"   then "Developer: Reload Window" in VS Code
-  before commit     : xx typecheck && xx test
-
-EEE
-`,
-      description: "What is this project, where things are",
-    },
-    [`install`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-npm install
-`,
-      description: `install dependencies  [npm install]`,
-    },
-    [`build`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-node esbuild.ts --production
-`,
-      description: `production bundle to dist/  [node esbuild.ts --production]`,
-    },
-    [`watch`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-node esbuild.ts --watch
-`,
-      description: `rebuild dist/ on every change (after it: "Developer: Reload Window" in the dev host)`,
-    },
-    [`typecheck`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-npx tsc --noEmit
-`,
-      description: `check types, emits nothing  [tsc --noEmit]`,
-    },
-    [`test`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-node --test "src/**/*.test.ts" "\${@}"
-`,
-      description: `unit tests (node:test), extra arguments go to node --test`,
-    },
-    [`format`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-npx prettier --write .
-`,
-      description: `format all files with prettier`,
-    },
+    // Order of the menu = order of this file: from "see it working fastest" down to rarely used.
+    //   dev            -> everything needed to try the extension, also on a fresh checkout
+    //   config ...     -> buttons to play with
+    //   vsix install   -> use it for real
+    //   the rest       -> maintenance
     [`dev`]: {
       command: `
 set -e
 export NODE_OPTIONS=""
 ${findCode}
+# fresh checkout: dependencies first
+if [ ! -d node_modules ]; then
+  npm install
+fi
+
 node esbuild.ts
 
 # first argument: directory to open in the dev host, default: this repository
 "\${CODE}" --extensionDevelopmentPath="\${PWD}" "\${1:-\${PWD}}"
 `,
       description: `build + open Extension Development Host window. Argument: project directory to open in it`,
-    },
-    [`package`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-node esbuild.ts --production
-npx vsce package --no-dependencies --out vscode-buttons.vsix
-ls -la vscode-buttons.vsix
-`,
-      description: `build + create vscode-buttons.vsix  [vsce package]`,
-    },
-    [`vsix install`]: {
-      command: `
-set -e
-export NODE_OPTIONS=""
-${findCode}
-node esbuild.ts --production
-npx vsce package --no-dependencies --out vscode-buttons.vsix
-"\${CODE}" --install-extension vscode-buttons.vsix --force
-
-echo ""
-echo "${GREEN}installed, now in VS Code run: Developer: Reload Window${RESET}"
-`,
-      description: `package + install the extension to your VS Code`,
-    },
-    [`vsix uninstall`]: {
-      command: `
-set -e
-${findCode}
-"\${CODE}" --uninstall-extension stopsopa.vscode-buttons
-`,
-      description: `uninstall the extension from your VS Code`,
-      confirm: true,
     },
     [`config example`]: {
       command: `
@@ -244,6 +146,86 @@ ${findCode}
 `,
       description: `open ~/.vscode_buttons/config.yaml in VS Code`,
     },
+    [`vsix install`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+${findCode}
+node esbuild.ts --production
+npx vsce package --no-dependencies --out vscode-buttons.vsix
+"\${CODE}" --install-extension vscode-buttons.vsix --force
+
+echo ""
+echo "${GREEN}installed, now in VS Code run: Developer: Reload Window${RESET}"
+`,
+      description: `package + install the extension to your VS Code`,
+    },
+    [`watch`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --watch
+`,
+      description: `rebuild dist/ on every change (after it: "Developer: Reload Window" in the dev host)`,
+    },
+    [`build`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --production
+`,
+      description: `production bundle to dist/  [node esbuild.ts --production]`,
+    },
+    [`test`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node --test "src/**/*.test.ts" "\${@}"
+`,
+      description: `unit tests (node:test), extra arguments go to node --test`,
+    },
+    [`typecheck`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npx tsc --noEmit
+`,
+      description: `check types, emits nothing  [tsc --noEmit]`,
+    },
+    [`format`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npx prettier --write .
+`,
+      description: `format all files with prettier`,
+    },
+    [`install`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+npm install
+`,
+      description: `install dependencies  [npm install]`,
+    },
+    [`package`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node esbuild.ts --production
+npx vsce package --no-dependencies --out vscode-buttons.vsix
+ls -la vscode-buttons.vsix
+`,
+      description: `build + create vscode-buttons.vsix  [vsce package]`,
+    },
+    [`vsix uninstall`]: {
+      command: `
+set -e
+${findCode}
+"\${CODE}" --uninstall-extension stopsopa.vscode-buttons
+`,
+      description: `uninstall the extension from your VS Code`,
+    },
     [`publish`]: {
       command: `
 set -e
@@ -253,6 +235,33 @@ npx vsce publish --no-dependencies
 `,
       description: `publish to VS Code Marketplace (needs vsce login stopsopa)`,
       confirm: true,
+    },
+    help: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+
+cat <<EEE
+
+  🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
+
+  VS Code extension: arbitrary buttons calling any bash script from the root of the opened project.
+
+  buttons config (global)  : ~/.vscode_buttons/config.yaml
+  buttons config (project) : <project>/.vscode/buttons.yaml
+  example config           : examples/config.yaml
+  docs                     : README.md, PLAN.md
+
+-- DEV NOTES --
+
+  first time        : xx install
+  try the extension : xx dev      (or open this repository in VS Code and press F5)
+  install for real  : xx "vsix install"   then "Developer: Reload Window" in VS Code
+  before commit     : xx typecheck && xx test
+
+EEE
+`,
+      description: "What is this project, where things are",
     },
     ...setup,
   };
