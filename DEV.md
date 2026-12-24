@@ -82,18 +82,28 @@ yellow `⚠ Buttons: 1` appears in the status bar on the right, click it to see 
 
 ## After changing the code of the extension
 
+Code of an extension is loaded once, when the window starts. New build on disk does nothing until extensions are
+restarted. No restart of VS Code needed:
+
 ```sh
-xx watch     # keep running in one terminal (F5 does it by itself)
+xx watch     # keep running in one terminal (F5 does it by itself), or xx build once
 ```
 
-Then in the dev host window: `Cmd+R` (`Developer: Reload Window`).
+Then in the window where the extension runs, either:
+
+- click **Restart extensions** in the notification "VSCode Buttons was rebuilt" (the extension shows it by itself)
+- `Cmd+Shift+P` -> `Developer: Restart Extension Host`: restarts only extensions, window, tabs and terminals stay
+- `Cmd+Shift+P` -> `Developer: Reload Window` (`Cmd+R` in the dev host): reloads that one window
+
+Symptom of a forgotten restart: the editor of buttons opens empty ("No buttons yet") although the config has buttons,
+because the new UI talks to the old code.
 
 Before commit: `xx typecheck` and `xx test`.
 
 ## Install into your normal VS Code
 
 ```sh
-xx "vsix install"     # then "Developer: Reload Window" in every opened window
+xx "vsix install"     # then "Developer: Restart Extension Host" in every opened window
 xx "vsix uninstall"
 ```
 

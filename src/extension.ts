@@ -311,6 +311,48 @@ export function activate(context: vscode.ExtensionContext) {
 
   watch();
   reload();
+  watchOwnBundle(context);
+}
+
+// The code of an extension is loaded once, when the extension host starts. After a rebuild (xx build,
+// xx watch, F5) or a reinstall the window keeps running the old code, while files of the webview are
+// read fresh from disk: old code + new UI do not understand each other (editor opens empty).
+// So: notice that the bundle on disk changed and offer the one click fix. "Restart Extension Host"
+// restarts only extensions, the window, its tabs and terminals stay.
+function watchOwnBundle(context: vscode.ExtensionContext) {
+  const bundle = path.join(context.extensionUri.fsPath, "dist", "extension.cjs");
+  let asked = false;
+  let timer: NodeJS.Timeout | undefined;
+
+  try {
+    const watcher = fs.watch(path.dirname(bundle), (_event, name) => {
+      if (name !== path.basename(bundle) || asked) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        asked = true;
+        const answer = await vscode.window.showInformationMessage(
+          "VSCode Buttons was rebuilt. This window still runs the old code.",
+          "Restart extensions",
+        );
+        if (answer) {
+          await vscode.commands.executeCommand("workbench.action.restartExtensionHost");
+        } else {
+          asked = false;
+        }
+      }, 500);
+    });
+
+    context.subscriptions.push({
+      dispose: () => {
+        clearTimeout(timer);
+        watcher.close();
+      },
+    });
+  } catch {
+    // directory can not be watched: user reloads by hand
+  }
 }
 
 export function deactivate() {}

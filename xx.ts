@@ -156,7 +156,8 @@ npx vsce package --no-dependencies --out vscode-buttons.vsix
 "\${CODE}" --install-extension vscode-buttons.vsix --force
 
 echo ""
-echo "${GREEN}installed, now in VS Code run: Developer: Reload Window${RESET}"
+echo "${GREEN}installed. Opened windows still run the old code, in each of them: Cmd+Shift+P -> Developer: Restart Extension Host${RESET}"
+echo "(restarts only extensions: window, tabs and terminals stay. Developer: Reload Window works too)"
 `,
       description: `package + install the extension to your VS Code`,
     },
@@ -175,7 +176,7 @@ else
 fi
 
 echo ""
-echo "${GREEN}Windows which are already opened keep the extension loaded until: Developer: Reload Window (or restart of VS Code)${RESET}"
+echo "${GREEN}Windows which are already opened keep the extension loaded until: Developer: Restart Extension Host (or Reload Window)${RESET}"
 `,
       description: `uninstall the extension from your VS Code`,
     },
@@ -185,7 +186,7 @@ set -e
 export NODE_OPTIONS=""
 node esbuild.ts --watch
 `,
-      description: `rebuild dist/ on every change (after it: "Developer: Reload Window" in the dev host)`,
+      description: `rebuild dist/ on every change (after it: "Developer: Restart Extension Host" in the dev host, the extension offers it itself)`,
     },
     [`build`]: {
       command: `
@@ -267,7 +268,7 @@ cat <<EEE
 
   first time        : xx install
   try the extension : xx dev      (or open this repository in VS Code and press F5)
-  install for real  : xx "vsix install"   then "Developer: Reload Window" in VS Code
+  install for real  : xx "vsix install"   then "Developer: Restart Extension Host" in VS Code
   before commit     : xx typecheck && xx test
 
 EEE
