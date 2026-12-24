@@ -83,7 +83,7 @@ overwritten.
 2. change `text`, check more boxes in `type (where)`, press `Save`
 3. the button appears immediately in the chosen places, no reload
 4. select it, `Delete` -> small confirmation next to the button -> `Yes, delete` -> `Save`
-5. `Open yaml` shows the file: your comments in it are still there
+5. button `Open <path of the config>` (top right) shows the file: your comments in it are still there
 
 ### 7. Test live reload and error reporting
 

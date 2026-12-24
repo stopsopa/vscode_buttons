@@ -69,7 +69,7 @@ Ways to open it (form to add / edit / delete buttons in `~/.vscode_buttons/confi
 1. `Add` -> change `text` -> check more boxes in `type (where)` -> `Save`
 2. the new button appears at once in the chosen places
 3. select it -> `Delete` -> `Yes, delete` -> `Save`
-4. `Open yaml`: comments in the file are still there
+4. button `Open <path of the config>` (top right): comments in the file are still there
 
 ## 7. Edit yaml by hand
 

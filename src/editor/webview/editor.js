@@ -888,7 +888,7 @@ $("migrate").addEventListener("click", () => {
 $("revert").addEventListener("click", reloadFromDisk);
 $("notice-reload").addEventListener("click", reloadFromDisk);
 
-$("open-raw").addEventListener("click", () => {
+$("file").addEventListener("click", () => {
   vscode.postMessage({ type: "openRaw", scope });
 });
 
@@ -935,7 +935,7 @@ function renderScopeInfo() {
 // state of the active scope -> screen
 function refresh() {
   const state = scopes[scope];
-  $("file").textContent = state.file;
+  $("file").textContent = `Open ${state.file}`;
   $("notice").hidden = !state.notice;
   showErrors(state.errors);
   setDirty(dirty);

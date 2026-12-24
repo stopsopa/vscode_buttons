@@ -34,7 +34,6 @@
             <header class="toolbar">
               <button type="button" id="save" class="primary" data-testid="editor-save">Save</button>
               <button type="button" id="revert" class="secondary" data-testid="editor-revert">Revert</button>
-              <button type="button" id="open-raw" class="secondary" data-testid="editor-open-raw">Open yaml</button>
               <button
                 type="button"
                 id="migrate"
@@ -46,7 +45,13 @@
                 Migrate to local
               </button>
               <span id="status" class="status" data-testid="editor-status"></span>
-              <span id="file" class="file" data-testid="editor-file"></span>
+              <button
+                type="button"
+                id="file"
+                class="secondary file"
+                interestfor="tip-file"
+                data-testid="editor-open-file"
+              ></button>
             </header>
 
             <div id="scope-info" class="scope-info" hidden data-testid="editor-scope-info"></div>
@@ -94,6 +99,9 @@
     </div>
 
     <span id="tip-migrate" popover="hint" data-popover class="bottom-left tooltip"></span>
+    <span id="tip-file" popover="hint" data-popover class="bottom-right tooltip">
+      Open this yaml file in a text editor tab, to edit it by hand.
+    </span>
 
     <div id="confirm-delete" popover data-popover class="bottom-left popconfirm" data-testid="confirm-delete">
       <p>Delete button <b id="confirm-delete-name"></b>?</p>
