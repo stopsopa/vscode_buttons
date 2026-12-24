@@ -52,6 +52,21 @@ First buttons: `Cmd+Shift+P` -> `VSCode Buttons: Create example config`, or `VSC
 Update: `git pull`, install again the same way. Uninstall: `xx "vsix uninstall"` or
 `code --uninstall-extension stopsopa.vscode-buttons`.
 
+## Commands of the extension
+
+`Cmd+Shift+P`, then:
+
+| command                                                                      | what                                                            |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `VSCode Buttons: Run button...`                                              | pick any button from a list                                     |
+| `VSCode Buttons: Add button...`                                              | editor with a new button ready to fill                          |
+| `VSCode Buttons: Manage buttons (open editor, global config)`                | form for `~/.vscode_buttons/config.yaml`                        |
+| `VSCode Buttons: Manage buttons (open editor, local config of this project)` | the same editor, tab of `<project>/.vscode/vscode_buttons.yaml` |
+| `VSCode Buttons: Open config file (yaml)`                                    | the global yaml in text editor                                  |
+| `VSCode Buttons: Reload config`                                              | force reload (normally automatic)                               |
+| `VSCode Buttons: Create example config`                                      | copy the example when no config exists                          |
+| `VSCode Buttons: Show output`                                                | Output channel: errors, background runs                         |
+
 ## Where `~/` works
 
 Everywhere a path is expected: `script`, `icon`, `cwd`, `when.module`, items of `args` and values of
