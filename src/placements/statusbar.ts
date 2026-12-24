@@ -27,7 +27,13 @@ export class StatusBar {
 
       const alignment =
         button.position.align === "right" ? vscode.StatusBarAlignment.Right : vscode.StatusBarAlignment.Left;
-      const item = vscode.window.createStatusBarItem(`vscodeButtons.${button.id}`, alignment, button.position.priority);
+      // side and priority are part of the id on purpose: VS Code keeps a status bar entry of a known id
+      // where it was first placed, a moved button has to be a new entry to really move
+      const item = vscode.window.createStatusBarItem(
+        `vscodeButtons.${button.id}.${button.position.align}.${button.position.priority}`,
+        alignment,
+        button.position.priority,
+      );
 
       const parts: string[] = [];
       if (button.codicon) {
